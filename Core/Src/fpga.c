@@ -29,15 +29,10 @@ uint64_t fpga_read_u64(uint16_t index) { return BANK1_U64[index]; }
 int64_t fpga_read_s64(uint16_t index) { return BANK1_S64[index]; }
 
 uint64_t fpga_read_u48(uint16_t index) {
-	uint64_t data;
-	uint16_t* const p16 = (uint16_t*)&data;
-	uint32_t* const p32 = (uint32_t*)&data;
+    const uint32_t lo = BANK1_U32[index << 1];
+    const uint16_t hi = BANK1_U16[(index << 2) + 2];
 
-	p32[0] = BANK1_U32[index<<1];
-	p16[2] = BANK1_U16[(index<<2) + 2];
-	p16[3] = 0;
-
-	return data;
+    return ((uint64_t)hi << 32) | lo;
 }
 
 void fpga_write_u16(uint16_t index, uint16_t data) { BANK1_U16[index] = data; }
