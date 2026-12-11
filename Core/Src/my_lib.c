@@ -10,7 +10,7 @@
 // function skip spaces
 char parse_char(const char* restrict string, char** restrict tailptr) {
 	for (*tailptr = (char*)string; *string != '\0'; string++) {
-		if (isalpha(*string) || string[0] == '%') {
+		if (isalpha((unsigned char)*string) || *string == '%') {
 			*tailptr = (char*)(string + 1);
 			return *string;
 		}
