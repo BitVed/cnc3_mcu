@@ -1,6 +1,8 @@
 #include "my_wdt.h"
 #include <stdio.h>
-#include <usbd_def.h>
+
+#include "usbd_def.h"
+#include "usbd_cdc.h"
 
 #include "my_types.h"
 #include "cdc_rx_task.h"
@@ -34,6 +36,7 @@ static void __error(COMMAND_T cmd, uint32_t addr) {
 
 //#define READ_MAX ( (256 - 9) & 0xFC ) // align by 4 bytes
 #define READ_MAX (252) // align by 4 bytes
+extern USBD_HandleTypeDef hUsbDeviceFS;
 
 /*
  * This task implements the received commands except the burst write into the program array
@@ -42,10 +45,16 @@ static void __error(COMMAND_T cmd, uint32_t addr) {
 void com_task() {
 	size_t size = rx_buf_size();
 
-	if (soft_wdt_clear_req) {
-		soft_wdt_clear_req = FALSE;
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
+
+	const BOOL clear_req = soft_wdt_clear_req;
+	soft_wdt_clear_req = FALSE;
+
+	__set_PRIMASK(primask);
+
+	if (clear_req)
 		soft_wdt_clear();
-	}
 
 	if (size) {
 		soft_wdt_clear();
@@ -137,7 +146,14 @@ void com_task() {
 		else
 			burst_read = FALSE;
 
-		uint8_t result = ad_readRegs(burst_rdaddr, len, TRUE);
+		uint8_t result;
+
+		const USBD_CDC_HandleTypeDef* const hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
+
+		if (hcdc->TxState != 0)
+			result = USBD_BUSY;
+		else
+			result = ad_readRegs(burst_rdaddr, len, TRUE);
 
 		switch (result) {
 		case USBD_OK:

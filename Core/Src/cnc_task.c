@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <limits.h>
+#include <stdbool.h>
 #include "my_wdt.h"
 
 #include "cnc_task.h"
@@ -71,14 +72,14 @@ static unsigned rb_attempts = ROLLBACK_ATTEMPTS, rb_attempt;
 
 static BOOL fault;
 
-static inline int32_t diff_s32(int32_t a, int32_t b) {
-	int64_t diff = (int64_t)a - (int64_t)b;
-	if (diff < INT32_MIN)
-		return 0;
-	else if (diff > INT32_MAX)
-		return 0;
-	else
-		return (int32_t)diff;
+static inline bool diff_s32(int32_t a, int32_t b, int32_t* const result) {
+	int64_t diff = (int64_t)a - b;
+
+	if (diff < -INT32_MAX || diff > INT32_MAX)
+		return false;
+
+	*result = (int32_t)diff;
+	return true;
 }
 
 BOOL cnc_fault() { return fault || soft_wdt(); }
@@ -1151,13 +1152,34 @@ static void motor_sm() {
 				else
 					valid[0] = valid[1] = FALSE;
 
-				int32_t nx = valid[0] ? diff_s32(next.x, mtr_pt.x) : 0;
-				int32_t ny = valid[0] ? diff_s32(next.y, mtr_pt.y) : 0;
-				int32_t nu = valid[1] ? diff_s32(uv_next.x, mtr_uv_pt.x) : 0;
-				int32_t nv = valid[1] ? diff_s32(uv_next.y, mtr_uv_pt.y) : 0;
+				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
+
+				if (valid[0]) {
+					if (!diff_s32(next.x, mtr_pt.x, &nx) && diff_s32(next.y, mtr_pt.y, &ny))
+						state = ST_ERROR;
+				}
+
+				if (valid[1]) {
+					if (!diff_s32(uv_next.x, mtr_uv_pt.x, &nu) && diff_s32(uv_next.y, mtr_uv_pt.y, &nv))
+						state = ST_ERROR;
+				}
+
+				if (state == ST_ERROR)
+				    break;
+
+				nx = valid[0] ? nx : 0;
+				ny = valid[0] ? ny : 0;
+				nu = valid[1] ? nu : 0;
+				nv = valid[1] ? nv : 0;
 
 	//			double ts_xy = ilength(nx, ny) * t;
 	//			double ts_uv = ilength(nu, nv) * t;
+
+				if (!isfinite(ts_xy) || !isfinite(ts_uv) || ts_xy < 0.0 || ts_uv < 0.0) {
+				    state = ST_ERROR;
+				    break;
+				}
+
 				double ts = MAX(ts_xy, ts_uv); // clocks per elementary step in plane XY or UV
 
 				step_writeXYUV(N_reg, ts, nx, ny, nu, nv);

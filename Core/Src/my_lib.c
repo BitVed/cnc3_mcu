@@ -4,6 +4,7 @@
 #include <float.h>
 #include <ctype.h>
 #include <limits.h>
+#include <math.h>
 
 #include "my_lib.h"
 
@@ -67,18 +68,18 @@ unsigned int read_uint(const char** p_str, BOOL* const OK) {
 	return res;
 }
 
-double read_double(const char** p_str, BOOL* const OK) {
+double read_double(const char** const p_str, BOOL* const OK) {
 	char* new_pos;
 	double res = strtod(*p_str, &new_pos);
 
-	if (new_pos != *p_str) {
+	if (new_pos != *p_str && isfinite(res)) {
 		*p_str = new_pos;
 		if (OK) *OK = TRUE;
+		return res;
 	}
-	else
-		if (OK) *OK = FALSE;
 
-	return res;
+	if (OK) *OK = FALSE;
+	return 0.0;
 }
 
 //int parse_uint32(char* str, int n, uint32_t* value, char** endptr) {

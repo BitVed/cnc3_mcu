@@ -91,7 +91,7 @@ int touch_next(float* const T) {
 				ny0 = fpga_getPos(1);
 
 				R = sqrt(dx*dx + dy*dy); // mm
-				*T = 1.0 / task.F; // clocks / mm
+				*T = (float)(1.0 / task.F); // clocks / mm
 				ts = (*T) * R; // clocks
 
 				fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);
@@ -126,7 +126,7 @@ int touch_next(float* const T) {
 
 				if (nx || ny) {
 					R = sqrt(dx*dx + dy*dy); // mm
-					*T = 1.0 / task.F_fine; // clocks / mm
+					*T = (float)(1.0 / task.F_fine); // clocks / mm
 					ts = (*T) * R; // clocks
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);
@@ -176,7 +176,7 @@ int touch_next(float* const T) {
 			ny = mm_to_steps(dy, cnc_scaleY());
 
 			if (nx || ny) {
-				*T = 1.0 / task.F_fine; // clocks / mm
+				*T = (float)(1.0 / task.F_fine); // clocks / mm
 				ts = (*T) * TOUCH_RB; // clocks
 
 				fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
@@ -206,7 +206,7 @@ int touch_next(float* const T) {
 				dy = steps_to_mm(ny, cnc_scaleY());
 				R = sqrt(dx*dx + dy*dy);
 
-				*T = 1.0 / task.F_fine; // clocks / mm
+				*T = (float)(1.0 / task.F_fine); // clocks / mm
 				ts = (*T) * R; // clocks
 
 				fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
@@ -246,7 +246,7 @@ int touch_next(float* const T) {
 
 			if (nx || ny) {
 				R = R0 * k; // mm
-				*T = 1.0 / task.F_fine; // clocks / mm
+				*T = (float)(1.0 / task.F_fine); // clocks / mm
 				ts = (*T) * R; // clocks
 
 				fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);

@@ -4,6 +4,7 @@
 
 #include "my_types.h"
 #include "fpga.h"
+#include "cnc_func.h"
 
 static double step = STEP; // motor step, mm
 static scale_t scale_xy = {SCALE,		SCALE,		1.0 / SCALE,		1.0 / SCALE}; // steps / mm
@@ -126,7 +127,7 @@ void cnc_setScaleEncY(double value) {
 const scale_t* cnc_scaleXY() { return &scale_xy; }
 double cnc_scaleX() { return scale_xy.x; }
 double cnc_scaleY() { return scale_xy.y; }
-double cnc_getScale(AXIS_T axis) { return axis == AXIS_X ? scale_xy.x : (AXIS_Y ? scale_xy.y : 0); }
+double cnc_getScale(AXIS_T axis) { return axis == AXIS_X ? scale_xy.x : (axis == AXIS_Y ? scale_xy.y : 0); }
 
 // steps / mm
 const scale_t* cnc_scaleUV() { return &scale_uv; }
@@ -152,8 +153,9 @@ double cnc_steps2mmV(int32_t cnt) { return (double)cnt * scale_uv.y_inv; }
 double cnc_enc2mmX(int32_t cnt) { return (double)cnt * scale_enc.x_inv; }
 double cnc_enc2mmY(int32_t cnt) { return (double)cnt * scale_enc.y_inv; }
 
-int32_t cnc_mm2StepsX(double value) { return (int32_t)round(value * scale_xy.x); }
-int32_t cnc_mm2StepsY(double value) { return (int32_t)round(value * scale_xy.y); }
+// TODO: add check to huge values
+int32_t cnc_mm2StepsX(double value) { return mm_to_steps(value, scale_xy.x); }
+int32_t cnc_mm2StepsY(double value) { return mm_to_steps(value, scale_xy.y); }
 
-int32_t cnc_mm2StepsU(double value) { return (int32_t)round(value * scale_uv.x); }
-int32_t cnc_mm2StepsV(double value) { return (int32_t)round(value * scale_uv.y); }
+int32_t cnc_mm2StepsU(double value) { return mm_to_steps(value, scale_uv.x); }
+int32_t cnc_mm2StepsV(double value) { return mm_to_steps(value, scale_uv.y); }

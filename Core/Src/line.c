@@ -146,10 +146,15 @@ static double len2(const fpoint_t* const A, const fpoint_t* const B) {
 }
 
 size_t line_getPos(const line_t* const line, const fpoint_t* const pt, BOOL* const is_last) {
-	double AC2 = len2(&line->A, pt);
-	double BC2 = len2(&line->B, pt);
-	double AB2 = line->length * line->length;
-	double denom = 2 * line->length * line->step;
+	if (!line->valid || line->length <= 0.0 || line->step <= 0.0) {
+	    *is_last = TRUE;
+	    return 0;
+	}
+
+	const double AC2 = len2(&line->A, pt);
+	const double BC2 = len2(&line->B, pt);
+	const double AB2 = line->length * line->length;
+	const double denom = 2 * line->length * line->step;
 
 	double index = (AB2 + AC2 - BC2) / denom;
 
@@ -164,6 +169,7 @@ size_t line_getPos(const line_t* const line, const fpoint_t* const pt, BOOL* con
 		*is_last = FALSE;
 	}
 
+	// TODO: check index
 	return (size_t)index;
 }
 

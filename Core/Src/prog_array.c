@@ -202,22 +202,52 @@ int pa_strlen_rev(int addr) {
 	return -1;
 }
 
+//void pa_readBytes(uint32_t addr, size_t len, uint8_t buf[], size_t N, size_t pos) {
+//	if (addr < PA_SIZE)
+//		if (addr + len <= PA_SIZE)
+//			memcpy(&buf[pos], (void*)&(data[addr]), len);
+//		else {
+//			memcpy(&buf[pos], (void*)&data[addr], PA_SIZE - addr);
+//			memset(&buf[pos], 0, addr + len - PA_SIZE);
+//		}
+//	else
+//		memset(&buf[pos], 0, len);
+//}
+
 void pa_readBytes(uint32_t addr, size_t len, uint8_t buf[], size_t N, size_t pos) {
-	if (addr < PA_SIZE)
-		if (addr + len <= PA_SIZE)
-			memcpy(&buf[pos], (void*)&(data[addr]), len);
-		else {
-			memcpy(&buf[pos], (void*)&data[addr], PA_SIZE - addr);
-			memset(&buf[pos], 0, addr + len - PA_SIZE);
-		}
-	else
+	if (pos >= N)
+		return;
+
+	if (len > N - pos)
+		len = N - pos;
+
+	if (addr >= PA_SIZE) {
 		memset(&buf[pos], 0, len);
+		return;
+	}
+
+	size_t available = PA_SIZE - addr;
+	size_t count = len < available ? len : available;
+
+	memcpy(&buf[pos], (const void*)&data[addr], count);
+	memset(&buf[pos + count], 0, len - count);
 }
 
-void pa_writeBytes(uint32_t addr, size_t len, const uint8_t buf[], size_t N, size_t pos) {
-	len = pos + len <= N ? len : N - pos;
+//void pa_writeBytes(uint32_t addr, size_t len, const uint8_t buf[], size_t N, size_t pos) {
+//	len = pos + len <= N ? len : N - pos;
+//
+//	if (addr + len <= PA_SIZE)
+//		memcpy((void*)&data[addr], &buf[pos], len);
+//}
 
-	if (addr + len <= PA_SIZE)
+void pa_writeBytes(uint32_t addr, size_t len, const uint8_t buf[], size_t N, size_t pos) {
+	if (pos >= N || addr >= PA_SIZE)
+		return;
+
+	if (len > N - pos)
+		len = N - pos;
+
+	if (len <= PA_SIZE - addr)
 		memcpy((void*)&data[addr], &buf[pos], len);
 }
 
@@ -405,7 +435,7 @@ void pa_print() {
 			printf("%c", data[i]);
 	}
 
-	if (data[pa.wraddr - 1] != '\0')
+	if (pa.wraddr > 0 && data[pa.wraddr - 1] != '\0')
 		printf("\nwraddr ERROR!\n");
 }
 

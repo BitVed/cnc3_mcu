@@ -400,6 +400,12 @@ size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_
 	double R, phi;
 	size_t index, index_max;
 
+	// TODO: add more checks
+	if (!arc->flag.valid || arc->flag.empty || arc->step_rad <= 0.0) {
+	    *is_last = TRUE;
+	    return 0;
+	}
+
 	polar(&arc->C, pt, &R, &phi, scale);
 
 	double delta_phi = deltaRadian(arc->alpha, phi, arc->flag.ccw);

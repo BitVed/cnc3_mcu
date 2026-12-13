@@ -11,11 +11,13 @@ volatile rx_buffer_t rx_buf;
 /*return
  *number of written data
  */
-size_t rx_fifo_add(const uint8_t* restrict const Buf, const size_t Len) {
+size_t rx_fifo_add(const uint8_t* restrict const Buf, size_t Len) {
 	if (rx_fifo.wraddr >= sizeof(rx_fifo.buf)) // error
-		rx_fifo.wraddr = rx_fifo.rdaddr;
+		rx_fifo.wraddr = rx_fifo.rdaddr; // clear FIFO
 
-	if (Len <= rx_fifo_remain()) {
+	if (Len == 0)
+		return 0;
+	else if (Len <= rx_fifo_remain()) {
 		if (rx_fifo.wraddr + Len < sizeof(rx_fifo.buf)) {
 			memcpy((uint8_t*)&rx_fifo.buf[rx_fifo.wraddr], Buf, Len);
 			rx_fifo.wraddr += Len;
@@ -24,9 +26,11 @@ size_t rx_fifo_add(const uint8_t* restrict const Buf, const size_t Len) {
 			size_t rem = sizeof(rx_fifo.buf) - rx_fifo.wraddr;
 			memcpy((uint8_t*)&rx_fifo.buf[rx_fifo.wraddr], Buf, rem);
 
-			rx_fifo.wraddr = Len - rem;
-			if (rx_fifo.wraddr)
-				memcpy((uint8_t*)rx_fifo.buf, &Buf[rem], rx_fifo.wraddr);
+			Len -= rem;
+			if (Len > 0)
+				memcpy((uint8_t*)&rx_fifo.buf[0], &Buf[rem], Len);
+
+			rx_fifo.wraddr = Len;
 		}
 		return Len;
 	}

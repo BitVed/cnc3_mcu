@@ -86,7 +86,7 @@ void cdc_rx_task() {
 	}
 }
 
-static BOOL timer_req = FALSE, timer_clr = FALSE; // enable request and clear timeout timer
+static volatile BOOL timer_req = FALSE, timer_clr = FALSE; // enable request and clear timeout timer
 
 /*
  * The function parses the Rx FIFO buffer and forms a data packet
@@ -151,6 +151,9 @@ void cdc_rx_timer_task() {
 	static uint32_t tic; // last tick
 	static BOOL timer_ena;
 
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
 	if (timer_clr) {
 		timer_ena = FALSE;
 		timer_clr = FALSE;
@@ -161,6 +164,8 @@ void cdc_rx_timer_task() {
 		tic = HAL_GetTick();
 		timer_req = FALSE;
 	}
+
+	__set_PRIMASK(primask);
 
 	if (timer_ena) {
 		uint32_t toc = HAL_GetTick();

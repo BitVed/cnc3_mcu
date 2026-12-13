@@ -207,33 +207,30 @@ uint32_t crc32_ring(const uint8_t buf[], const size_t N, const size_t start, siz
 }
 
 uint8_t double_to_uint8(double value) {
-	if (value < 0)
+	if (isnan(value) || value <= 0.0)
 		return 0;
-	else if (value > UINT8_MAX)
+	else if (value >= (double)UINT8_MAX)
 		return UINT8_MAX;
-	else
-		return (uint8_t)round(value);
+
+	return (uint8_t)round(value);
 }
 
 uint16_t double_to_uint16(double value) {
-	if (value < 0)
+	if (isnan(value) || value <= 0.0)
 		return 0;
-	else if (value > UINT16_MAX)
+	else if (value >= (double)UINT16_MAX)
 		return UINT16_MAX;
-	else
-		return (uint16_t)round(value);
+
+	return (uint16_t)round(value);
 }
 
 uint32_t double_to_uint32(double value) {
-	value = round(value);
-
-	if (value < 0)
+	if (isnan(value) || value <= 0.0)
 		return 0;
+	else if (value >= (double)UINT32_MAX)
+		return UINT32_MAX;
 
-	if (value > (uint32_t)UINT32_MAX)
-		return (uint32_t)UINT32_MAX;
-
-	return (uint32_t)value;
+	return (uint32_t)round(value);
 }
 
 void point_swap(point_t* const a, point_t* const b) {
@@ -274,14 +271,16 @@ BOOL ifpoint_cmp(const point_t* const iA, const fpoint_t* const fB, const scale_
 }
 
 double length(int Ax, int Ay, int Bx, int By) {
-	double dx = Bx - Ax;
-	double dy = By - Ay;
-	return sqrt(dx * dx + dy * dy);
+    const double dx = (double)Bx - (double)Ax;
+    const double dy = (double)By - (double)Ay;
+
+    return sqrt(dx * dx + dy * dy);
 }
 
 double ilength(int32_t nx, int32_t ny) {
-	int64_t nx_64 = nx;
-	int64_t ny_64 = ny;
+	const int64_t nx_64 = nx;
+	const int64_t ny_64 = ny;
+
 	return sqrt( (double)( (uint64_t)(nx_64 * nx_64) + (uint64_t)(ny_64 * ny_64) ) );
 }
 

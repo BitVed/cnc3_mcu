@@ -303,7 +303,7 @@ void dato_task(uint16_t ind, uint64_t ctrl) {
 			uint64_t keys = fpga_getInput();
 
 			fpga_setPult(ind); // console
-			fpga_setControls(ctrl);
+			fpga_setControls((uint32_t)ctrl);
 
 			printf("KEYS: %04x\n", (unsigned)keys);
 
@@ -350,7 +350,7 @@ void dato48_task() {
 
 			uint64_t ctrl = (uint64_t)width << 32 | (uint64_t)interval << 24 | (uint64_t)current_codes[current_idx] << 16;
 
-			fpga_setControls(ctrl);
+			fpga_setControls((uint32_t)ctrl);
 
 			width++;
 			interval++;
@@ -376,7 +376,7 @@ void dato48_task() {
 			printf("CTRL W: %04x%08x R: %04x%08x\n", (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)(rd_ctrl>>32), (unsigned)rd_ctrl);
 
 			// Motors test
-			uint32_t T = speed_to_period(300.0 / 1000.0 * 60);
+			uint32_t T = speed_to_period((uint32_t)(300.0 / 1000.0 * 60));
 
 			if (motor_cnt > 1) motor_cnt = 0;
 
@@ -478,7 +478,7 @@ void adc_task() {
 
 			fpga_adcSnapshot();
 			printf("ADC");
-			for (int i = 0; i < ADC_NUM; i++) {
+			for (uint8_t i = 0; i < ADC_NUM; i++) {
 				uint16_t adc = fpga_getADC(i);
 
 				printf(" %03x(%d)", (int)adc, (int)adc);
