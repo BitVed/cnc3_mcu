@@ -140,13 +140,13 @@ void key_task() {
 			if (clicked.key.inc) {
 				gpo_drumVelInc();
 #ifdef KEY_PRINT
-				printf("DRUM_INC\n");
+				PRINT("DRUM_INC\n");
 #endif
 			}
 			else {
 				gpo_drumVelDec();
 #ifdef KEY_PRINT
-				printf("DRUM_DEC\n");
+				PRINT("DRUM_DEC\n");
 #endif
 			}
 		}
@@ -154,26 +154,26 @@ void key_task() {
 		if (clicked.key.drum) {
 			gpo_switchDrumKey();
 #ifdef KEY_PRINT
-			printf("DRUM_ENA\n");
+			PRINT("DRUM_ENA\n");
 #endif
 		}
 
 		if (clicked.key.pump) {
 			gpo_switchPumpKey();
 #ifdef KEY_PRINT
-			printf("SW_PUMP_ENA\n");
+			PRINT("SW_PUMP_ENA\n");
 #endif
 		}
 
 		if (clicked.key.wire) {
 			gpo_switchWireControl();
 #ifdef KEY_PRINT
-			printf("SW_BREAK_ENA\n");
+			PRINT("SW_BREAK_ENA\n");
 #endif
 		}
 
 //		if (clicked & KEY_POWER_OFF_MSK)
-//			printf("POWER_OFF\n");
+//			PRINTF("POWER_OFF\n");
 
 		gpo_apply();
 
@@ -185,15 +185,13 @@ void key_task() {
 				init = TRUE;
 				gpo_setDrumVel(1); // minimal drum velocity
 				gpo_apply(); // filters ready, init regs
-#ifdef PRINT
-				printf("Key init\n");
-#endif
+				PRINT("Key init\n");
 			}
 			else {
 				if (init_cnt <= 1) {
-#ifdef PRINT
+#ifdef DEBUG
 					if (init_cnt == 1) // print only once
-						printf("Key init ERROR\n");
+						PRINT("Key init ERROR\n");
 #endif
 
 					init_cnt++;
@@ -207,6 +205,8 @@ void key_task() {
 }
 
 void printKey() {
+#ifdef DEBUG
 	keys_t key = getKeys();
-	printf("PULT:%x\n", (int)key.data);
+	PRINT("PULT:%x\n", (int)key.data);
+#endif
 }

@@ -87,19 +87,22 @@ void enc_setXY(int32_t x, int32_t y) {
 }
 
 void enc_print() {
+#ifdef DEBUG
 	static BOOL init;
 
 	if (!init) {
 		init = TRUE;
 		enc_clear();
+
 		int ena = enc_isEnabled();
 		int dir = enc_getDir();
-		printf("ENC ena:%04x dir:%04x\n", ena, dir);
+		PRINT("ENC ena:%04x dir:%04x\n", ena, dir);
 	}
 
 	fpga_globalSnapshot();
 	int x = enc_getX();
 	int y = enc_getY();
 	uint16_t s = enc_getStatus();
-	printf("ENC x:%d y:%d s:%04x\n", (int)x, (int)y, (int)s);
+	PRINT("ENC x:%d y:%d s:%04x\n", (int)x, (int)y, (int)s);
+#endif
 }

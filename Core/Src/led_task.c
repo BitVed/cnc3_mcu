@@ -50,12 +50,14 @@ void led_task() {
 }
 
 void adc_print() {
-	printf("ADC");
+#ifdef DEBUG
+	PRINT("ADC");
 	for (int i = 0; i < ADC_NUM; i++) {
 		uint16_t adc = fpga_getADC(i);
-		printf(" %03x", (int)adc);
+		PRINT(" %03x", (int)adc);
 	}
-	printf("\n");
+	PRINT("\n");
+#endif
 }
 
 void adc_test() {

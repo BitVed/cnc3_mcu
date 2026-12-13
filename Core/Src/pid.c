@@ -20,9 +20,7 @@ void pid_clear() {
 	F0 = F = 0;
 	mavg_clear();
 
-#ifdef PRINT
-	printf("PID:clear\n");
-#endif
+	PRINT("PID:clear\n");
 }
 
 // Stop on drum limit switches
@@ -30,14 +28,10 @@ void pid_stop() {
 	if (i_ena) {
 		wait_gap = acc_req = TRUE;
 		F0 = F = 0;
-#ifdef PRINT
-	printf("PID:stop\n");
-#endif
+		PRINT("PID:stop\n");
 	}
 	else {
-#ifdef PRINT
-	printf("PID:stop + ");
-#endif
+		PRINT("PID:stop + ");
 		pid_clear();
 	}
 }
@@ -66,9 +60,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 		if (err > 0)
 			wait_gap = FALSE;
 		else {
-#ifdef PRINT
-			printf("PID:wait\n");
-#endif
+			PRINT("PID:wait\n");
 			return -1;
 		}
 	}
@@ -149,12 +141,12 @@ float pid(uint16_t adc, float Tnom, float dL) {
 
 	F0 = 2 * Fp - F0; // F0 = F1
 
-#ifdef PRINT
+#ifdef DEBUG
 	float FF = (FPGA_CLOCK * 1000.0) * F;
 	float FFp = (FPGA_CLOCK * 1000.0) * Fp;
 	float FFi = (FPGA_CLOCK * 1000.0) * 1 / Ti;
 
-	printf("E:%d a:%c i:%c F:%d Fp:%d Fi:%d n:%d\n", (int)err, acc_req ? 'T' : 'F', i_ena ? 'T' : 'F', (int)FF, (int)FFp, (int)FFi, mavg_n());
+	PRINT("E:%d a:%c i:%c F:%d Fp:%d Fi:%d n:%d\n", (int)err, acc_req ? 'T' : 'F', i_ena ? 'T' : 'F', (int)FF, (int)FFp, (int)FFi, mavg_n());
 #endif
 
 	return T;

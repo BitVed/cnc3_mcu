@@ -97,13 +97,13 @@ int touch_next(float* const T) {
 				fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);
 				step_writeXYUV(0, ts, nx, ny, 0, 0);
 
-#ifdef PRINT
+#ifdef DEBUG
 				uint16_t run = fpga_getRun();
 				uint8_t wrreq = run & 0xff;
 				run >>= 8;
 
-				printf("CNT:%d X:%d(%d) Y:%d(%d) fwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
-				printf("RD wrreq:%x run:%x\n", (int)wrreq, (int)run);
+				PRINT("CNT:%d X:%d(%d) Y:%d(%d) fwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
+				PRINT("RD wrreq:%x run:%x\n", (int)wrreq, (int)run);
 #endif
 
 				state = ST_FWD;
@@ -131,9 +131,9 @@ int touch_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("CNT:%d X:%d(%d) Y:%d(%d) ffwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
-#endif
+
+					PRINT("CNT:%d X:%d(%d) Y:%d(%d) ffwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
+
 					state = ST_FWD_FINE0;
 				}
 				else
@@ -182,9 +182,9 @@ int touch_next(float* const T) {
 				fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 				step_writeXYUV(0, ts, nx, ny, 0, 0);
 				state = ST_RB;
-#ifdef PRINT
-				printf("CNT:%d X:%d(%d) Y:%d(%d) rev\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
-#endif
+
+				PRINT("CNT:%d X:%d(%d) Y:%d(%d) rev\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
+
 			}
 			else
 				ret = touch_error();
@@ -194,9 +194,7 @@ int touch_next(float* const T) {
 			touch_res.pt.y /= task.touches;
 			touch_res.valid = TRUE;
 
-#ifdef PRINT
-			printf("Touch %d %d\n", (int)touch_res.pt.x, (int)touch_res.pt.y);
-#endif
+			PRINT("Touch %d %d\n", (int)touch_res.pt.x, (int)touch_res.pt.y);
 
 			nx = touch_res.pt.x - nx1;
 			ny = touch_res.pt.y - ny1;
@@ -212,9 +210,8 @@ int touch_next(float* const T) {
 				fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 				step_writeXYUV(0, ts, nx, ny, 0, 0);
 				state = ST_WAIT;
-#ifdef PRINT
-				printf("CNT:%d X:%d(%d) Y:%d(%d) rev\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
-#endif
+
+				PRINT("CNT:%d X:%d(%d) Y:%d(%d) rev\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
 			}
 			else {
 				task.touches = 0;
@@ -252,9 +249,8 @@ int touch_next(float* const T) {
 				fpga_setCenterMode(FPGA_CENTER_MODE_FORWARD);
 				step_writeXYUV(0, ts, nx, ny, 0, 0);
 				state = ST_FWD_FINE0;
-#ifdef PRINT
-				printf("CNT:%d X:%d(%d) Y:%d(%d) ffwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
-#endif
+
+				PRINT("CNT:%d X:%d(%d) Y:%d(%d) ffwd\n", (int)touch_cnt, (int)nx, (int)(nx ? round(ts/nx) : 0), (int)ny, (int)(ny ? round(ts/ny) : 0));
 			}
 			else
 				ret = touch_error();
@@ -270,19 +266,17 @@ int touch_next(float* const T) {
 		break;
 	}
 
-#ifdef PRINT
 	if (state != state_old) {
 		switch (state) {
-		case ST_IDLE:		printf("\t\tST_IDLE\n"); break;
-		case ST_FWD:		printf("\t\tST_FWD\n"); break;
-		case ST_FWD_FINE0:	printf("\t\tST_FWD_F0\n"); break;
-		case ST_FWD_FINE1:	printf("\t\tST_FWD_F1\n"); break;
-		case ST_RB:			printf("\t\tST_RB\n"); break;
-		case ST_WAIT:		printf("\t\tST_WAIT\n"); break;
-		default:			printf("\t\tstate: %d\n", (int)state); break;
+		case ST_IDLE:		PRINT("\t\tST_IDLE\n"); break;
+		case ST_FWD:		PRINT("\t\tST_FWD\n"); break;
+		case ST_FWD_FINE0:	PRINT("\t\tST_FWD_F0\n"); break;
+		case ST_FWD_FINE1:	PRINT("\t\tST_FWD_F1\n"); break;
+		case ST_RB:			PRINT("\t\tST_RB\n"); break;
+		case ST_WAIT:		PRINT("\t\tST_WAIT\n"); break;
+		default:			PRINT("\t\tstate: %d\n", (int)state); break;
 		}
 	}
-#endif
 
 	return ret;
 }

@@ -110,7 +110,7 @@ void fb_setLowThld(uint16_t low) {
 //
 //	fb_setThld(high_thld, middle_thld, low_thld);
 //
-//	printf("THDL L:%04x(%04x) M:%04x H:%04x(%04x)\n", (int)low_thld, (int)fb_getLowThld(), (int)middle_thld, (int)high_thld, (int)fb_getHighThld());
+//	PRINTF("THDL L:%04x(%04x) M:%04x H:%04x(%04x)\n", (int)low_thld, (int)fb_getLowThld(), (int)middle_thld, (int)high_thld, (int)fb_getHighThld());
 //}
 
 uint16_t fb_lowThld() {
@@ -183,8 +183,8 @@ double fb_Trb() {
 //	static float F = 0;
 //
 //	if (cnt++ < 1) {
-//		printf("THDL %x-%x\n", (int)low_thld, (int)high_thld);
-//		printf("ADC %x(%x)\n", (int)adc, (int)adc_nom);
+//		PRINTF("THDL %x-%x\n", (int)low_thld, (int)high_thld);
+//		PRINTF("ADC %x(%x)\n", (int)adc, (int)adc_nom);
 //	}
 //
 //	// Integral part
@@ -216,7 +216,7 @@ double fb_Trb() {
 //	F = 1.0f / T;
 //
 //	if (cnt++ < 2) {
-//		printf("T %d(%d) %d%%\n", (int)round(T * 1e-6), (int)round(Tnom * 1e-6), (int)round(T * 100 / Tnom));
+//		PRINTF("T %d(%d) %d%%\n", (int)round(T * 1e-6), (int)round(Tnom * 1e-6), (int)round(T * 100 / Tnom));
 //	}
 //
 //	T_valid = 1;

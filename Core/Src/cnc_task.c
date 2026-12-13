@@ -5,7 +5,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <limits.h>
-#include <stdbool.h>
+
 #include "my_wdt.h"
 
 #include "cnc_task.h"
@@ -71,17 +71,6 @@ static double rb_len = ROLLBACK_DEFAULT;
 static unsigned rb_attempts = ROLLBACK_ATTEMPTS, rb_attempt;
 
 static BOOL fault;
-
-static inline bool diff_s32(int32_t a, int32_t b, int32_t* const result) {
-	int64_t diff = (int64_t)a - b;
-
-	if (diff < -INT32_MAX || diff > INT32_MAX)
-		return false;
-
-	*result = (int32_t)diff;
-	return true;
-}
-
 BOOL cnc_fault() { return fault || soft_wdt(); }
 
 void cnc_clearDirectParam(cnc_param_t* const par) {
@@ -131,9 +120,7 @@ void cnc_recovery() {
 
 		update_pos_req = TRUE;
 
-#ifdef PRINT
-		printf("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
-#endif
+		PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
 	}
 
 	direct_valid = 0;
@@ -162,12 +149,12 @@ void cnc_reqG92() {
 
 		fpga_setSoftPermit(TRUE);
 
-#ifdef PRINT
-		if (direct_valid == 0x3f)
-			printf("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
-		else
-			printf("G92_req (%d %d %d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y);
-#endif
+		if (direct_valid == 0x3f) {
+			PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
+		}
+		else {
+			PRINT("G92_req (%d %d %d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y);
+		}
 	}
 
 	direct_valid = 0;
@@ -193,9 +180,7 @@ void cnc_reqG92_xyuv_enc(int32_t x, int32_t y, int32_t u, int32_t v, int32_t enc
 
 		fpga_setSoftPermit(TRUE);
 
-#ifdef PRINT
-		printf("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)enc_x, (int)enc_y);
-#endif
+		PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)enc_x, (int)enc_y);
 	}
 }
 
@@ -251,12 +236,10 @@ void cnc_reqG1() {
 		mtr_uv_pt.y += nv;
 
 		state = ST_DIRECT; // initialization reset it
-#ifdef PRINT
-		printf("G1_req (%d %d %d %d) T(%d %d %d %d)\n",
+		PRINT("G1_req (%d %d %d %d) T(%d %d %d %d)\n",
 				(int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y,
 				(int)Tx, (int)Ty, (int)Tu, (int)Tv
 			);
-#endif
 	}
 
 	direct_valid = 0;
@@ -271,9 +254,7 @@ void cnc_centerReq(const center_t* const pcenter) {
 
 			if (center_next(&T_cur) == 0) {
 				state = ST_CENTER; // TODO: wait HV state
-#ifdef PRINT
-				printf("ST_CENTER\n");
-#endif
+				PRINT("ST_CENTER\n");
 			}
 		}
 	}
@@ -395,9 +376,7 @@ void cnc_goto(uint32_t str_num) {
 	if (state == ST_IDLE) {
 		const char* str = pa_goto(str_num);
 		if (!str) {
-#ifdef PRINT
-			printf("Goto ERR1\n");
-#endif
+			PRINT("Goto ERR1\n");
 			return;
 		}
 
@@ -420,14 +399,10 @@ void cnc_goto(uint32_t str_num) {
 		N_reg = pa_getStrNum();
 		step_writePause(N_reg, 1000); // 0.1 sec
 
-#ifdef PRINT
-		printf("Goto %d\n", N_reg);
-#endif
+		PRINT("Goto %d\n", N_reg);
 	}
 	else {
-#ifdef PRINT
-		printf("Goto ERR2\n");
-#endif
+		PRINT("Goto ERR2\n");
 	}
 }
 
@@ -442,10 +417,8 @@ static BOOL cnc_rb() {
 			uint16_t adc = fpga_getADC(0);
 
 			if (adc != ADC_ERROR && adc >= high) { // rollback cancel
-#ifdef PRINT
-				printf("RB Stop\n");
-				printf("ATT %d/%d\n", rb_attempt, rb_attempts);
-#endif
+				PRINT("RB Stop\n");
+				PRINT("ATT %d/%d\n", rb_attempt, rb_attempts);
 
 				rb_ena = FALSE;
 				rb_attempt = 0;
@@ -458,14 +431,10 @@ static BOOL cnc_rb() {
 				return TRUE;
 			}
 			else {
-#ifdef PRINT
-				printf("ATT %d/%d\n", rb_attempt, rb_attempts);
-#endif
+				PRINT("ATT %d/%d\n", rb_attempt, rb_attempts);
 
 				if (rb_attempt >= rb_attempts) { // Alert
-#ifdef PRINT
-					printf("RB Alert\n");
-#endif
+					PRINT("RB Alert\n");
 
 					fpga_setSoftAlarm();
 
@@ -487,9 +456,7 @@ static BOOL cnc_rb() {
 				}
 				else { // rollback continue
 //					cnc_setRevForce(TRUE);
-#ifdef PRINT
-					printf("RB Continue\n");
-#endif
+					PRINT("RB Continue\n");
 				}
 
 				++rb_attempt;
@@ -553,7 +520,7 @@ static void motor_sm();
 
 // Main CNC task
 void cnc_task() {
-#ifdef PRINT
+#ifdef DEBUG
 	static uint16_t limsw_old;
 #endif
 
@@ -566,10 +533,10 @@ void cnc_task() {
 
 	// shortcut
 	if (hv_enabled && (status & (FLAG_NO_PERMIT_MSK | FLAG_TIMEOUT_MSK)) == (FLAG_NO_PERMIT_MSK | FLAG_TIMEOUT_MSK)) {
-#ifdef PRINT
+#ifdef DEBUG
 		static uint16_t flags_reg;
 		if (status != flags_reg) {
-			printf("AVG F:%x\n", status);
+			PRINT("AVG F:%x\n", status);
 			flags_reg = status;
 		}
 #endif
@@ -600,17 +567,15 @@ void cnc_task() {
 	// It has been USB link, drum limit switches are correct, no alarms
 	if  (gpo_cncEnabled() && !(fwd && rev) && !fault) {
 		init = TRUE;
-#ifdef PRINT
-		printf("CNC init\n");
-#endif
+		PRINT("CNC init\n");
 	}
-#ifdef PRINT			
+#ifdef DEBUG
 	else {
 		if (init_cnt <= 1) {
 			if (init_cnt++ == 1)
-				printf("CNC init ERROR (limsw:%x)\n", limsw_flags);
+				PRINT("CNC init ERROR (limsw:%x)\n", limsw_flags);
 		} else if (limsw_flags != limsw_old)
-			printf("CNC init ERROR (limsw:%x)\n", limsw_flags);
+			PRINT("CNC init ERROR (limsw:%x)\n", limsw_flags);
 	}
 	
 	limsw_old = limsw_flags;
@@ -650,10 +615,7 @@ void cnc_onFailure() {
 void cnc_onLoseConnection() {
 //	fpga_setSoftAlarm();
 	cnc_onFailure();
-
-#ifdef PRINT
-	printf("Lose connection\n");
-#endif
+	PRINT("Lose connection\n");
 }
 
 // Motor State Machine
@@ -749,9 +711,9 @@ static void motor_sm() {
 //			cnc_printState();
 		}
 
-#ifdef PRINT
+#ifdef DEBUG
 		uint16_t res = fpga_getRun();
-		printf("RUN:%04x\n", res);
+		PRINT("RUN:%04x\n", res);
 
 		int x = fpga_getPos(0);
 		int y = fpga_getPos(1);
@@ -760,7 +722,7 @@ static void motor_sm() {
 
 		int enc_x = enc_get(0);
 		int enc_y = enc_get(1);
-		printf("(%d %d %d %d) ENC(%d %d)\n", x, y, u, v, enc_x, enc_y);
+		PRINT("(%d %d %d %d) ENC(%d %d)\n", x, y, u, v, enc_x, enc_y);
 #endif
 		break;
 
@@ -815,9 +777,7 @@ static void motor_sm() {
 		if (cmd.valid.flag.PCT) {
 			step_write(0, 0, 0, TRUE, 0, 0);
 			state = ST_END;
-#ifdef PRINT
-			printf("END\n");
-#endif
+			PRINT("END\n");
 		}
 		else if (cmd.valid.flag.M && !rev)
 			cnc_setMCmd(&cmd);
@@ -1076,18 +1036,18 @@ static void motor_sm() {
 							t = T;
 							state = 0;
 						}
-#ifdef PRINT
+#ifdef DEBUG
 						static float v = 0;
 
 						switch (state) {
 						case 1:
 							v = period_to_ums(t);
-							printf("A%d %d\n", i, (int)round(v)); // print acceleration speed
+							PRINT("A%d %d\n", i, (int)round(v)); // print acceleration speed
 						break;
 
 						case 2:
 							v = period_to_ums(t);
-							printf("D%d %d\n", i, (int)round(v)); // print deceleration speed
+							PRINT("D%d %d\n", i, (int)round(v)); // print deceleration speed
 						break;
 						default:
 							break;
@@ -1154,23 +1114,15 @@ static void motor_sm() {
 
 				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
 
-				if (valid[0]) {
-					if (!diff_s32(next.x, mtr_pt.x, &nx) && diff_s32(next.y, mtr_pt.y, &ny))
-						state = ST_ERROR;
+				if (valid[0] && (!diff_s32(next.x, mtr_pt.x, &nx) || !diff_s32(next.y, mtr_pt.y, &ny))) {
+					state = ST_ERROR;
+					break;
 				}
 
-				if (valid[1]) {
-					if (!diff_s32(uv_next.x, mtr_uv_pt.x, &nu) && diff_s32(uv_next.y, mtr_uv_pt.y, &nv))
-						state = ST_ERROR;
+				if (valid[1] && (!diff_s32(uv_next.x, mtr_uv_pt.x, &nu) || !diff_s32(uv_next.y, mtr_uv_pt.y, &nv))) {
+					state = ST_ERROR;
+					break;
 				}
-
-				if (state == ST_ERROR)
-				    break;
-
-				nx = valid[0] ? nx : 0;
-				ny = valid[0] ? ny : 0;
-				nu = valid[1] ? nu : 0;
-				nv = valid[1] ? nv : 0;
 
 	//			double ts_xy = ilength(nx, ny) * t;
 	//			double ts_uv = ilength(nu, nv) * t;
@@ -1208,8 +1160,7 @@ static void motor_sm() {
 				default:
 						state = ST_WAIT;
 				}
-
-#ifdef PRINT
+#ifdef DEBUG
 				cnc_printState();
 #endif
 			}
@@ -1237,22 +1188,20 @@ static void motor_sm() {
 		if (step_isStopped()) {
 			if (T_pause) {
 				step_writePause(N_reg, T_pause);
-#ifdef PRINT
+#ifdef DEBUG
 				BOOL run = !step_isStopped();
 				double ms = fpga_pauseTicksToMs(T_pause);
 				int ms_int = (int)round(ms);
 
-				printf("PAUSE:%dms", ms_int);
+				PRINT("PAUSE:%dms", ms_int);
 				if (run)
-					printf(" OK\n");
+					PRINT(" OK\n");
 				else
-					printf(" ERR\n");
+					PRINT(" ERR\n");
 #endif
 			}
 			else {
-#ifdef PRINT
-				printf("PAUSE:0\n");
-#endif
+				PRINT("PAUSE:0\n");
 			}
 
 			state = ST_WAIT;
@@ -1283,22 +1232,20 @@ static void motor_sm() {
 	}
 
 	if (state != state_old) {
-#ifdef PRINT
 		switch (state) {
-		case ST_IDLE: printf("ST_IDLE\n"); break;
-		case ST_DIRECT: printf("ST_DIRECT\n"); break;
-		case ST_CENTER: printf("ST_CENTER\n"); break;
-		case ST_READ: printf("ST_READ\n"); break;
-		case ST_SEGMENT: printf("ST_SEGMENT\n"); break;
-		case ST_WAIT: printf("ST_WAIT\n"); break;
-		case ST_PAUSE: printf("ST_PAUSE\n"); break;
-		case ST_STOP: printf("ST_STOP\n"); break;
-		case ST_WAIT_BUTTON: printf("ST_WAIT_BTN\n"); break;
-		case ST_END: printf("ST_END\n"); break;
-		case ST_ERROR: printf("ST_ERROR\n"); break;
-		default: printf("state: %d\n", state); break;
+		case ST_IDLE: PRINT("ST_IDLE\n"); break;
+		case ST_DIRECT: PRINT("ST_DIRECT\n"); break;
+		case ST_CENTER: PRINT("ST_CENTER\n"); break;
+		case ST_READ: PRINT("ST_READ\n"); break;
+		case ST_SEGMENT: PRINT("ST_SEGMENT\n"); break;
+		case ST_WAIT: PRINT("ST_WAIT\n"); break;
+		case ST_PAUSE: PRINT("ST_PAUSE\n"); break;
+		case ST_STOP: PRINT("ST_STOP\n"); break;
+		case ST_WAIT_BUTTON: PRINT("ST_WAIT_BTN\n"); break;
+		case ST_END: PRINT("ST_END\n"); break;
+		case ST_ERROR: PRINT("ST_ERROR\n"); break;
+		default: PRINT("state: %d\n", state); break;
 		}
-#endif
 
 		// goto IDLE fpga_mode
 		if (state == ST_IDLE) {
@@ -1310,9 +1257,7 @@ static void motor_sm() {
 	}
 
 	if (state >= ST_ERROR) {
-#ifdef PRINT
-		printf("ST_ERROR: RST\n");
-#endif
+		PRINT("ST_ERROR: RST\n");
 		reset();
 	}
 }
@@ -1330,26 +1275,24 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 	if (cmd->valid.flag.M && !rev) {
 		m_changed = TRUE;
 
-#ifdef PRINT
-		printf("M%d", gcmd_M(cmd));
+#ifdef DEBUG
+		PRINT("M%d", gcmd_M(cmd));
 		if (cmd->valid.flag.P) {
 			decimal_t P = float2fix( gcmd_P(cmd) );
-			printf(" P%s%d.%03d", P.sign ? "-" : "", P.value, P.rem);
+			PRINT(" P%s%d.%03d", P.sign ? "-" : "", P.value, P.rem);
 		}
 		if (cmd->valid.flag.Q) {
 			decimal_t Q = float2fix( gcmd_Q(cmd) );
-			printf(" Q%s%d.%03d", Q.sign ? "-" : "", Q.value, Q.rem);
+			PRINT(" Q%s%d.%03d", Q.sign ? "-" : "", Q.value, Q.rem);
 		}
-		printf("\n");
+		PRINT("\n");
 #endif
 
 		switch ( gcmd_M(cmd) ) {
 		case 2: case 30:
 			state = ST_END;
 			step_write(0, 0, 0, TRUE, 0, 0);
-#ifdef PRINT
-			printf("END\n");
-#endif
+			PRINT("END\n");
 			break;
 
 		case 0: // stop_req after frame finished
@@ -1516,9 +1459,7 @@ void cnc_runReq() {
 
 	if (run_req) {
 		bkp_clearContextReg();
-#ifdef PRINT
-		printf("run_req\n");
-#endif
+		PRINT("run_req\n");
 	}
 }
 
@@ -1526,18 +1467,18 @@ void cnc_stopReq() {
 	stop_req = state != ST_IDLE && state != ST_STOP;
 	run_req = FALSE;
 
-#ifdef PRINT
+#ifdef DEBUG
 	if (stop_req)
-		printf("stop_req\n");
+		PRINT("stop_req\n");
 #endif
 }
 
 void cnc_cancelReq() {
 	cancel_req = state != ST_IDLE;
 
-#ifdef PRINT
+#ifdef DEBUG
 	if (cancel_req)
-		printf("cancel_req\n");
+		PRINT("cancel_req\n");
 #endif
 }
 
@@ -1588,13 +1529,14 @@ void cnc_setSpeed(float F) {
 float cnc_speed() { return (FPGA_CLOCK * 60.0) / T  ; }
 
 void cnc_printState() {
+#ifdef DEBUG
 	fpga_globalSnapshot();
 	int id = fpga_getTaskID();
 	int fpga_x = fpga_getPos(0);
 	int fpga_y = fpga_getPos(1);
 
 	if (pa_plane() == PLANE_XY)
-		printf("N:%d [%d, %d] H:%d [%d, %d] f:%x\n", (int)N_reg, (int)mtr_pt.x, (int)mtr_pt.y, id, fpga_x, fpga_y, status);
+		PRINT("N:%d [%d, %d] H:%d [%d, %d] f:%x\n", (int)N_reg, (int)mtr_pt.x, (int)mtr_pt.y, id, fpga_x, fpga_y, status);
 	else {
 		int fpga_u = fpga_getPos(2);
 		int fpga_v = fpga_getPos(3);
@@ -1607,12 +1549,13 @@ void cnc_printState() {
 			uv_test.x = uv_motor_to_U(mtr_pt.x, mtr_uv_pt.x);
 			uv_test.y = uv_motor_to_V(mtr_pt.y, mtr_uv_pt.y);
 
+
 			decimal_t X = float2fix(test.x);
 			decimal_t Y = float2fix(test.y);
 			decimal_t U = float2fix(uv_test.x);
 			decimal_t V = float2fix(uv_test.y);
 
-			printf("N:%d M[%d, %d, %d, %d] ([%s%d.%03d, %s%d.%03d, %s%d.%03d, %s%d.%03d]) H:%d [%d, %d, %d, %d] f:%x\n",
+			PRINT("N:%d M[%d, %d, %d, %d] ([%s%d.%03d, %s%d.%03d, %s%d.%03d, %s%d.%03d]) H:%d [%d, %d, %d, %d] f:%x\n",
 				(int)N_reg,
 				(int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y,
 				X.sign ? "-" : "", X.value, X.rem,
@@ -1625,7 +1568,7 @@ void cnc_printState() {
 			);
 		}
 		else
-			printf("Soft: N=%d [%d, %d, %d, %d] Hard: N=%d [%d, %d, %d, %d] F=%x\n",
+			PRINT("Soft: N=%d [%d, %d, %d, %d] Hard: N=%d [%d, %d, %d, %d] F=%x\n",
 				(int)N_reg,
 				(int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y,
 				id,
@@ -1633,4 +1576,5 @@ void cnc_printState() {
 				status
 			);
 	}
+#endif
 }

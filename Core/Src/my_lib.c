@@ -26,7 +26,12 @@ char parse_char(const char* restrict string, char** restrict tailptr) {
 }
 
 void print_string(const char* const str) {
-	str != NULL ? printf("%s\n", str) : printf("NULL\n");
+	if (str != NULL) {
+		PRINT("%s\n", str);
+	}
+	else {
+		PRINT("NULL\n");
+	}
 }
 
 // return ABC... or '\0'
@@ -120,6 +125,7 @@ double read_double(const char** const p_str, BOOL* const OK) {
 
 // TEST
 void test_lib() {
+#ifdef DEBUG
 	const char* str_ar[] = {
 			"G00       X10 Y11.1",
 			"G01 X1.0",
@@ -132,46 +138,47 @@ void test_lib() {
 	uint32_t value;
 
 	for (int i = 0; i < sizeof(str_ar) / sizeof(char*); i++) {
-		printf("Test parse %s:\n", str_ar[i]);
+		PRINT("Test parse %s:\n", str_ar[i]);
 
 //		int OK = parse_uint32(str_ar[i] + 1, 10, &value, &str);
 
 		value = strtoul(str_ar[i] + 1, &str, 10);
 
 		if (str > str_ar[i] + 1)
-			printf("%d endpos: %d\n", (int)value, str - str_ar[i]);
+			PRINT("%d endpos: %d\n", (int)value, str - str_ar[i]);
 		else
-			printf("Parse error\n");
+			PRINT("Parse error\n");
 	}
 
-	printf("Test parse %s:\n", str_ar[2]);
+	PRINT("Test parse %s:\n", str_ar[2]);
 
 //	int OK = parse_uint32(str_ar[2] + 5, 10, &value, &str);
 	value = strtoul(str_ar[2] + 5, &str, 10);
 
 //	if (OK)
 	if (str > str_ar[2] + 5)
-		printf("%d endpos: %d\n", (int)value, str - str_ar[2]);
+		PRINT("%d endpos: %d\n", (int)value, str - str_ar[2]);
 	else
-		printf("Parse error\n");
+		PRINT("Parse error\n");
 
-	printf("Test parse double %s:\n", str_ar[0]);
+	PRINT("Test parse double %s:\n", str_ar[0]);
 	double fvalue;
 
 	fvalue = strtod(str_ar[0] + 9, &str);
 
 	if (str > str_ar[0] + 9)
-		printf("%f endpos: %d\n", fvalue, str - str_ar[0]);
+		PRINT("%f endpos: %d\n", fvalue, str - str_ar[0]);
 	else
-		printf("Parse error\n");
+		PRINT("Parse error\n");
 
 	fvalue = strtod(str_ar[0] + 7, &str);
 
 	if (str > str_ar[0] + 7)
-		printf("%f endpos: %d\n", fvalue, str - str_ar[0]);
+		PRINT("%f endpos: %d\n", fvalue, str - str_ar[0]);
 	else
-		printf("Parse error\n");
+		PRINT("Parse error\n");
 
 	char ch = parse_char(str_ar[0] + 3, &str);
-	printf("Char %c pos: %d\n", ch, str - str_ar[0]);
+	PRINT("Char %c pos: %d\n", ch, str - str_ar[0]);
+#endif
 }

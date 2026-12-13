@@ -1,7 +1,8 @@
 #include "moving_avg.h"
 
-#include <stdio.h>
 #include <float.h>
+
+#include "defines.h"
 
 static unsigned wraddr, n;
 static int valid;
@@ -48,20 +49,20 @@ float mavg_get() {
 }
 
 void mavg_tb() {
-	printf("avg_tb:\n");
+	PRINT("avg_tb:\n");
 	for (int i = 0; i < 0x100; i++) {
 		int x = i & 0x3f;
 		x += 100;
 		mavg_add(x);
-		printf("%d %d N:%d v:%x r:%x\n", x, (int)(mavg_empty() ? 0 : mavg_get()), mavg_used(), mavg_valid(), mavg_ready(1000));
+		PRINT("%d %d N:%d v:%x r:%x\n", x, (int)(mavg_empty() ? 0 : mavg_get()), mavg_used(), mavg_valid(), mavg_ready(1000));
 	}
 
-	printf("avg clear\n");
+	PRINT("avg clear\n");
 	mavg_clear();
 	for (int i = 0; i < 0x100; i++) {
 		int x = i & 0x3f;
 		x += 900;
 		mavg_add(x);
-		printf("%d %d N:%d v:%x r:%x\n", x, (int)(mavg_empty() ? 0 : mavg_get()), mavg_used(), mavg_valid(), mavg_ready(1000));
+		PRINT("%d %d N:%d v:%x r:%x\n", x, (int)(mavg_empty() ? 0 : mavg_get()), mavg_used(), mavg_valid(), mavg_ready(1000));
 	}
 }

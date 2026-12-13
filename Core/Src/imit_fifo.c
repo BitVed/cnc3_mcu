@@ -62,21 +62,21 @@ void motor_print(const motor_t* m) {
 	case 0:
 		if (m->axis == AXIS_X) {
 			x += m->N;
-			printf("\t%d X:%d T:%d [%d, %d]\n", m->num, (int)m->N, (int)m->T, x, y);
+			PRINT("\t%d X:%d T:%d [%d, %d]\n", m->num, (int)m->N, (int)m->T, x, y);
 		}
 		else if (m->axis == AXIS_Y) {
 			y += m->N;
-			printf("\t%d Y:%d T:%d [%d, %d]\n", m->num, (int)m->N, (int)m->T, x, y);
+			PRINT("\t%d Y:%d T:%d [%d, %d]\n", m->num, (int)m->N, (int)m->T, x, y);
 		}
 		else if (!m->last)
-			printf("\tAxis ERR %d\n", m->axis);
+			PRINT("\tAxis ERR %d\n", m->axis);
 
 		if (m->last)
-			printf("\tEnd\n");
+			PRINT("\tEnd\n");
 
 		break;
 	default:
-		printf("\tMode ERR\n");
+		PRINT("\tMode ERR\n");
 		break;
 	}
 }

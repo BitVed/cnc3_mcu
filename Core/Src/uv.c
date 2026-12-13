@@ -21,9 +21,9 @@ int32_t v_max = (int32_t)INT32_MAX, v_min = (int32_t)INT32_MIN;
 void uv_setL(double value) {
 	L = value > 0 ? value : 0;
 	valid = FALSE;
-#ifdef PRINT
+#ifdef DEBUG
 	decimal_t x = float2fix(L);
-	printf("L=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
+	PRINT("L=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
 #endif
 }
 double uv_getL() { return L; }
@@ -31,9 +31,9 @@ double uv_getL() { return L; }
 void uv_setH(double value) {
 	H = value > 0 ? value : 0;
 	valid = FALSE;
-#ifdef PRINT
+#ifdef DEBUG
 	decimal_t x = float2fix(H);
-	printf("H=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
+	PRINT("H=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
 #endif
 }
 double uv_getH() { return H; }
@@ -41,9 +41,9 @@ double uv_getH() { return H; }
 void uv_setT(double value) {
 	T = value > 0 ? value : 0;
 	valid = FALSE;
-#ifdef PRINT
+#ifdef DEBUG
 	decimal_t x = float2fix(T);
-	printf("T=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
+	PRINT("T=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
 #endif
 }
 double uv_getT() { return T; }
@@ -68,24 +68,17 @@ BOOL uv_enableLHT(BOOL ena) {
 	else
 		uv_clearLHT();
 
-#ifdef PRINT
-	printf("LHT:%x\n", valid);
-#endif
-
+	PRINT("LHT:%x\n", valid);
 #else
 	valid = FALSE;
 #endif
-
 	return valid;
 }
 
 void uv_clear() {
 	uv_clearLHT();
 	uv_clearD();
-
-#ifdef PRINT
-	printf("LHT.CLR\n");
-#endif
+	PRINT("LHT.CLR\n");
 }
 
 void uv_defaultParam() {
@@ -204,6 +197,7 @@ point_t uv_limit(point_t pt) {
 }
 
 void uv_tb() {
+#ifdef DEBUG
 	uv_setL( 190 );
 	uv_setH( 50 );
 	uv_setT( 30 );
@@ -234,7 +228,8 @@ void uv_tb() {
 	decimal_t u2 = float2fix(UV2.x);
 	decimal_t v2 = float2fix(UV2.y);
 
-	printf("[%d.%d, %d.%d, %d.%d, %d.%d]\n", x2.value, x2.rem, y2.value, y2.rem, u2.value, u2.rem, v2.value, v2.rem);
+	PRINT("[%d.%d, %d.%d, %d.%d, %d.%d]\n", x2.value, x2.rem, y2.value, y2.rem, u2.value, u2.rem, v2.value, v2.rem);
+#endif
 }
 
 // Roller compensation
@@ -258,14 +253,10 @@ BOOL uv_enableD(BOOL ena) {
 	else
 		uv_clearD();
 
-#ifdef PRINT
-	printf("Roller:%x\n", D_valid);
-#endif
-
+	PRINT("Roller:%x\n", D_valid);
 #else
 	D_valid = FALSE;
 #endif
-
 	return D_valid;
 }
 

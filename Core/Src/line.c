@@ -40,6 +40,7 @@ void line_init(line_t* const pLine, const fpoint_t* const pA, const fpoint_t* co
 
 	pLine->c = pLine->B.x * pLine->A.y - pLine->A.x * pLine->B.y;
 
+	// TODO: check dx == 0, k == 0, dy == 0
 	pLine->k = pLine->dy / pLine->dx;
 	pLine->b = pLine->c / pLine->dx;
 
@@ -100,7 +101,7 @@ fpoint_t line_getPoint(const line_t* const line, size_t step_id, BOOL* const is_
 
 	*valid = TRUE;
 
-	if (line_empty(line)) {
+	if (line->length == 0.0) {
 		fpoint_t res = {line->B.x, line->B.y};
 		*is_last = TRUE;
 		return res;
@@ -238,42 +239,43 @@ DIRECTION_T line_getMainDirY(const line_t* const line) {
 void gline_print(const gline_t* const gline) {
 	if (gline) {
 		if (gline->valid) {
-			printf("GLINE: ");
+			PRINT("GLINE: ");
 			fpoint_print(&gline->A);
-			printf(" - ");
+			PRINT(" - ");
 			fpoint_print(&gline->B);
-			printf("\n");
+			PRINT("\n");
 		}
 		else
-			printf("GLINE: EMPTY\n");
+			PRINT("GLINE: EMPTY\n");
 	}
 	else
-		printf("GLINE: NULL\n");
+		PRINT("GLINE: NULL\n");
 }
 
 void line_print(const line_t* const line) {
 	if (line) {
-		printf("LINE: ");
+		PRINT("LINE: ");
 		fpoint_print(&line->A);
-		printf(" - ");
+		PRINT(" - ");
 		fpoint_print(&line->B);
 
-		printf(" dx:");
+		PRINT(" dx:");
 		mm_print(line->dx);
 
-		printf(" dy:");
+		PRINT(" dy:");
 		mm_print(line->dy);
 
-		printf(" c:");
+		PRINT(" c:");
 		double_print(line->c);
 
-		printf("\n");
+		PRINT("\n");
 	}
 	else
-		printf("LINE: NULL\n");
+		PRINT("LINE: NULL\n");
 }
 
 void line_test() {
+#ifdef DEBUG
 	static line_t line;
 	BOOL is_last;
 
@@ -287,10 +289,11 @@ void line_test() {
 	for (int k = 0; k < 20; k++) {
 		fpoint_print(&pt);
 		size_t i = line_getPos(&line, &pt, &is_last);
-		printf("Line idx: %d last: %x\n", i, is_last);
+		PRINT("Line idx: %d last: %x\n", i, is_last);
 
 		pt.x++;
 	}
+#endif
 }
 
 /*	The function calculates the remaining length

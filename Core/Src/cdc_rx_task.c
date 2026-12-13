@@ -74,10 +74,10 @@ void cdc_rx_task() {
 			if (toc - tic >= CDC_TIMEOUT) {
 //				for (int i = 0; i < size; i++) {
 //					uint8_t c = rx_fifo_get(i);
-//					printf("%02x(%c) ", c, c);
+//					PRINTF("%02x(%c) ", c, c);
 //				}
 //
-//				printf("\n");
+//				PRINTF("\n");
 				rx_fifo_flush();
 			}
 		}
@@ -90,13 +90,14 @@ static volatile BOOL timer_req = FALSE, timer_clr = FALSE; // enable request and
 
 /*
  * The function parses the Rx FIFO buffer and forms a data packet
+ * TODO: work now only as req/ack, add burst write and read
  */
 void cdc_rx_irq() {
 	timer_req = FALSE;
 	timer_clr = TRUE;
 
 	size_t size = rx_fifo_size();
-//	printf("F%d\n", size);
+//	PRINTF("F%d\n", size);
 
 	if (rx_buf_empty() && size) {
 		timer_req = TRUE; // it will be reseted when timer starts
@@ -165,23 +166,23 @@ void cdc_rx_timer_task() {
 		timer_req = FALSE;
 	}
 
-	__set_PRIMASK(primask);
-
 	if (timer_ena) {
 		uint32_t toc = HAL_GetTick();
 
 		if (toc - tic >= CDC_TIMEOUT) {
 //			size_t size = rx_fifo_size();
-//			printf("TO %d\n", size);
+//			PRINTF("TO %d\n", size);
 
 //			for (int i = 0; i < size; i++) {
 //				uint8_t c = rx_fifo_get(i);
-//				printf("%02x(%c) ", c, c);
+//				PRINTF("%02x(%c) ", c, c);
 //			}
-//			printf("\n");
+//			PRINTF("\n");
 
 			rx_fifo_flush(); // Rx error, clear old data
 			timer_ena = FALSE;
 		}
 	}
+
+	__set_PRIMASK(primask);
 }

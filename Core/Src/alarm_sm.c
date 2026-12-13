@@ -34,12 +34,12 @@ void alarm_sm(uint16_t limsw_flags) {
 
 //		if (limsw_reg) {
 //			uint16_t limsw = fpga_getLimSw();
-//			printf("F:%x LIM:%04x(REG:%04x)\n", (unsigned)flags, (unsigned)limsw, (unsigned)limsw_reg);
+//			PRINTF("F:%x LIM:%04x(REG:%04x)\n", (unsigned)flags, (unsigned)limsw, (unsigned)limsw_reg);
 //
 //			uint16_t flags = fpga_getFlags() & (FLAG_LIMSW_MASK | FLAG_TIMEOUT_MASK);
 //			limsw = fpga_getLimSw();
 //			uint16_t limsw_reg = fpga_getLimSwReg();
-//			printf("F:%x LIM:%04x(REG:%04x)\n", (unsigned)flags, (unsigned)limsw, (unsigned)limsw_reg);
+//			PRINTF("F:%x LIM:%04x(REG:%04x)\n", (unsigned)flags, (unsigned)limsw, (unsigned)limsw_reg);
 //		}
 
 //	ena = gpo_getCncEnable();
@@ -57,10 +57,7 @@ void alarm_sm(uint16_t limsw_flags) {
 		}
 
 		state = ST_ALM_POWER;
-
-#ifdef PRINT
-		printf("Power off\n");
-#endif
+		PRINT("Power off\n");
 	}
 	else if (limsw_flags & (LIM_WIRE_MSK | LIM_ALARM_MSK | LIM_SOFT_MSK)) {
 		if (cnc_isDirectState()) { // for soft pult
@@ -75,21 +72,15 @@ void alarm_sm(uint16_t limsw_flags) {
 
 		if (limsw_flags & LIM_WIRE_MSK) {
 			state = ST_ALM_WIRE;
-#ifdef PRINT
-			printf("Wire off\n");
-#endif
+			PRINT("Wire off\n");
 		}
 		else if (limsw_flags & LIM_ALARM_MSK) {
 			state = ST_ALM_ALARM;
-#ifdef PRINT
-			printf("Alarm on\n");
-#endif
+			PRINT("Alarm on\n");
 		}
 		else if (limsw_flags & LIM_SOFT_MSK) {
 			state = ST_ALM_SOFT;
-#ifdef PRINT
-			printf("ST_ALM_SOFT\n");
-#endif
+			PRINT("ST_ALM_SOFT\n");
 		}
 	}
 	else {
@@ -98,27 +89,21 @@ void alarm_sm(uint16_t limsw_flags) {
 		case ST_ALM_POWER:
 			if (!(limsw_flags & LIM_POWER_MSK)) {
 				state = ST_ALM_EXIT;
-#ifdef PRINT
-				printf("Power on\n");
-#endif
+				PRINT("Power on\n");
 			}
 			break;
 
 		case ST_ALM_WIRE:
 			if (!(limsw_flags & LIM_WIRE_MSK)) {
 				state = ST_ALM_EXIT;
-#ifdef PRINT
-				printf("Wire on\n");
-#endif
+				PRINT("Wire on\n");
 			}
 			break;
 
 		case ST_ALM_ALARM:
 			if (!(limsw_flags & LIM_ALARM_MSK)) {
 				state = ST_ALM_EXIT;
-#ifdef PRINT
-				printf("Alarm off\n");
-#endif
+				PRINT("Alarm off\n");
 			}
 			break;
 
@@ -128,9 +113,7 @@ void alarm_sm(uint16_t limsw_flags) {
 				fpga_clearSoftAlarm(); // when set?
 				cnc_ena = 1; // It uses for test purposes
 
-#ifdef PRINT
-				printf("Soft Alarm off\n");
-#endif
+				PRINT("Soft Alarm off\n");
 			}
 			break;
 
@@ -139,15 +122,11 @@ void alarm_sm(uint16_t limsw_flags) {
 			gpo_restore();
 
 			if (limsw_flags) { // drum
-#ifdef PRINT
-				printf("Drum Alm exit\n");
-#endif
+				PRINT("Drum Alm exit\n");
 			}
 			else {
 				gpo_apply();
-#ifdef PRINT
-				printf("Alm exit\n");
-#endif
+				PRINT("Alm exit\n");
 			}
 			// no break, continue
 
@@ -170,9 +149,8 @@ void alarm_sm(uint16_t limsw_flags) {
 					gpo_setDrumState(DRUM_DIS);
 					gpo_apply();
 					state = ST_ALM_DRUM_ERROR;
-#ifdef PRINT
-					printf("Drum LIM ERR1\n");
-#endif
+
+					PRINT("Drum LIM ERR1\n");
 				}
 				else if (limsw_flags & LIM_FWD_MSK) {
 					if (drum_ena) {
@@ -183,9 +161,8 @@ void alarm_sm(uint16_t limsw_flags) {
 						gpo_setDrumStateReg(DRUM_REV);
 
 					state = ST_ALM_DRUM;
-#ifdef PRINT
-					printf("Drum LIM FWD\n");
-#endif
+
+					PRINT("Drum LIM FWD\n");
 				}
 				else { // (limsw_reg & LIM_REV_MSK)
 					if (drum_ena) {
@@ -196,9 +173,8 @@ void alarm_sm(uint16_t limsw_flags) {
 						gpo_setDrumStateReg(DRUM_FWD);
 
 					state = ST_ALM_DRUM;
-#ifdef PRINT
-					printf("Drum LIM REV\n");
-#endif
+
+					PRINT("Drum LIM REV\n");
 				}
 
 				pid_stop();
@@ -208,9 +184,7 @@ void alarm_sm(uint16_t limsw_flags) {
 				center_reset();
 				cnc_exit();
 
-#ifdef PRINT
-				printf("ALM ERROR, %x\n", limsw_flags);
-#endif
+				PRINT("ALM ERROR, %x\n", limsw_flags);
 			}
 
 			break;
@@ -226,9 +200,8 @@ void alarm_sm(uint16_t limsw_flags) {
 	//				gpo_setDrumVel(vel);
 				gpo_apply();
 				fpga_clearSoftAlarm();
-#ifdef PRINT
-				printf("Drum lim on\n");
-#endif
+
+				PRINT("Drum lim on\n");
 			}
 			else if ( (limsw_flags & (LIM_FWD_MSK | LIM_REV_MSK)) == (LIM_FWD_MSK | LIM_REV_MSK) ) { // error - both limit switches
 				cnc_stopReq();
@@ -237,9 +210,8 @@ void alarm_sm(uint16_t limsw_flags) {
 				gpo_setDrumState(DRUM_DIS);
 				gpo_apply();
 				state = ST_ALM_DRUM_ERROR;
-#ifdef PRINT
-				printf("Drum LIM ERR2\n");
-#endif
+
+				PRINT("Drum LIM ERR2\n");
 			}
 			else {
 				drum_state_t drum_state = gpo_getDrumState();
@@ -253,19 +225,15 @@ void alarm_sm(uint16_t limsw_flags) {
 					gpo_setDrumState(DRUM_DIS);
 					gpo_apply();
 					state = ST_ALM_DRUM_ERROR;
-#ifdef PRINT
-					printf("Drum LIM ERR3\n");
-#endif
+
+					PRINT("Drum LIM ERR3\n");
 				}
 			}
 			break;
 
 		default:
 			cnc_onFailure();
-
-#ifdef PRINT
-			printf("ERROR alm_state\n");
-#endif
+			PRINT("ERROR alm_state\n");
 			break;
 		}
 	}

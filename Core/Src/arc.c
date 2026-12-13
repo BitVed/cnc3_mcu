@@ -564,6 +564,7 @@ double R, alpha, beta; // mm, rad, rad
 fpoint_t A, B, C; // mm
 
 void arc_print(const arc_t* const arc) {
+#ifdef DEBUG
 	static decimal_t Cx, Cy, R, a, b;
 	Cx = float2fix(arc->C.x);
 	Cy = float2fix(arc->C.y);
@@ -571,7 +572,7 @@ void arc_print(const arc_t* const arc) {
 	a = float2fix(rad2degree(arc->alpha));
 	b = float2fix(rad2degree(arc->beta));
 
-	printf("ARC: CCW:%d (%d, %d) - (%d, %d) C:(%s%d.%03d, %s%d.%03d) R:%s%d.%03d a:%s%d.%03d b:%s%d.%03d\n",
+	PRINT("ARC: CCW:%d (%d, %d) - (%d, %d) C:(%s%d.%03d, %s%d.%03d) R:%s%d.%03d a:%s%d.%03d b:%s%d.%03d\n",
 		(int)arc->flag.ccw,
 		(int)arc->A.x, (int)arc->A.y, (int)arc->B.x, (int)arc->B.y,
 		Cx.sign ? "-" : "", (int)Cx.value, (int)Cx.rem,
@@ -580,9 +581,11 @@ void arc_print(const arc_t* const arc) {
 		a.sign ? "-" : "", (int)a.value, (int)a.rem,
 		b.sign ? "-" : "", (int)b.value, (int)b.rem
 	);
+#endif
 }
 
 void garc_print(const garc_t* const garc) {
+#ifdef DEBUG
 	static decimal_t Cx, Cy, R;
 
 	if (garc)
@@ -590,7 +593,7 @@ void garc_print(const garc_t* const garc) {
 			if (garc->flag.R) {
 				R = float2fix(garc->R);
 
-				printf("ARC: CCW:%d (%d, %d) - (%d, %d) R:%s%d.%03d\n",
+				PRINT("ARC: CCW:%d (%d, %d) - (%d, %d) R:%s%d.%03d\n",
 					(int)garc->flag.ccw,
 					(int)garc->A.x, (int)garc->A.y, (int)garc->B.x, (int)garc->B.y,
 					R.sign ? "-" : "", (int)R.value, (int)R.rem
@@ -600,7 +603,7 @@ void garc_print(const garc_t* const garc) {
 				Cx = float2fix(garc->C.x);
 				Cy = float2fix(garc->C.y);
 
-				printf("ARC: CCW:%d (%d, %d) - (%d, %d) C:(%s%d.%03d, %s%d.%03d)\n",
+				PRINT("ARC: CCW:%d (%d, %d) - (%d, %d) C:(%s%d.%03d, %s%d.%03d)\n",
 					(int)garc->flag.ccw,
 					(int)garc->A.x, (int)garc->A.y, (int)garc->B.x, (int)garc->B.y,
 					Cx.sign ? "-" : "", (int)Cx.value, (int)Cx.rem,
@@ -608,9 +611,10 @@ void garc_print(const garc_t* const garc) {
 				);
 			}
 		else
-			printf("ARC: EMPTY\n");
+			PRINT("ARC: EMPTY\n");
 	else
-		printf("ARC: ERROR\n");
+		PRINT("ARC: ERROR\n");
+#endif
 }
 
 /*	The function calculates the remaining length

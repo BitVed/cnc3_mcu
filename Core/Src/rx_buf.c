@@ -11,7 +11,7 @@ volatile rx_buffer_t rx_buf;
 /*return
  *number of written data
  */
-size_t rx_fifo_add(const uint8_t* restrict const Buf, size_t Len) {
+size_t rx_fifo_add(const uint8_t* restrict const Buf, const size_t Len) {
 	if (rx_fifo.wraddr >= sizeof(rx_fifo.buf)) // error
 		rx_fifo.wraddr = rx_fifo.rdaddr; // clear FIFO
 
@@ -26,11 +26,11 @@ size_t rx_fifo_add(const uint8_t* restrict const Buf, size_t Len) {
 			size_t rem = sizeof(rx_fifo.buf) - rx_fifo.wraddr;
 			memcpy((uint8_t*)&rx_fifo.buf[rx_fifo.wraddr], Buf, rem);
 
-			Len -= rem;
-			if (Len > 0)
-				memcpy((uint8_t*)&rx_fifo.buf[0], &Buf[rem], Len);
+			const size_t tail = Len - rem;
+			if (tail > 0)
+				memcpy((uint8_t*)&rx_fifo.buf[0], &Buf[rem], tail);
 
-			rx_fifo.wraddr = Len;
+			rx_fifo.wraddr = tail;
 		}
 		return Len;
 	}
@@ -148,7 +148,7 @@ void rx_fifo_tb() {
 	const int len = sizeof(buf);
 	BOOL OK;
 
-	printf("RX FIFO test\n");
+	PRINT("RX FIFO test\n");
 
 	for (int i = 0; i < len; i++)
 		buf[i] = i + 1;
@@ -157,13 +157,13 @@ void rx_fifo_tb() {
 
 	OK = rx_fifo_size() == len;
 	if (!OK)
-		printf("Error size: %d\n", rx_fifo_size());
+		PRINT("Error size: %d\n", rx_fifo_size());
 
 	size_t size = rx_fifo_size();
 	for (int i = 0; i < size; i++) {
 		OK &= rx_fifo_get(i) == buf[i];
 		if (!OK) {
-			printf("Data error: %x %x\n", rx_fifo_get(i), buf[i]);
+			PRINT("Data error: %x %x\n", rx_fifo_get(i), buf[i]);
 		}
 	}
 
@@ -171,7 +171,7 @@ void rx_fifo_tb() {
 
 	OK &= rx_fifo_empty();
 	if (!OK)
-		printf("Not empty 1\n");
+		PRINT("Not empty 1\n");
 
 	int i = 0;
 	while (!rx_fifo_full()) {
@@ -185,7 +185,7 @@ void rx_fifo_tb() {
 	for (int i = 0; i < size; i++) {
 		OK &= rx_fifo_get(i) == (uint8_t)i;
 		if (!OK) {
-			printf("Data error: %x %x\n", rx_fifo_get(i), i & 0xFF);
+			PRINT("Data error: %x %x\n", rx_fifo_get(i), i & 0xFF);
 			break;
 		}
 	}
@@ -194,13 +194,13 @@ void rx_fifo_tb() {
 
 	OK &= rx_fifo_empty();
 	if (!OK)
-		printf("Not empty 2\n");
+		PRINT("Not empty 2\n");
 
 	if (OK)
-		printf("OK\n");
+		PRINT("OK\n");
 
 
-	printf("Test RX BUF\n");
+	PRINT("Test RX BUF\n");
 
 	for (int i = 0; i < len; i++)
 		buf[i] = i + 10;
@@ -215,7 +215,7 @@ void rx_fifo_tb() {
 	for (int i = 0; i < size; i++) {
 		OK &= rx_buf_get(i) == buf[i];
 		if (!OK) {
-			printf("Data error: %x %x\n", rx_buf_get(i), buf[i]);
+			PRINT("Data error: %x %x\n", rx_buf_get(i), buf[i]);
 		}
 	}
 
@@ -223,8 +223,8 @@ void rx_fifo_tb() {
 
 	OK &= rx_buf_empty();
 	if (!OK)
-		printf("Not empty 3\n");
+		PRINT("Not empty 3\n");
 
 	if (OK)
-		printf("OK\n");
+		PRINT("OK\n");
 }

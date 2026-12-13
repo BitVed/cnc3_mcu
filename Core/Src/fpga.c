@@ -81,12 +81,12 @@ BOOL fpga_getStop() { return fpga_getRun() == 0; }
 
 uint8_t fpga_getWrreq() {
 	uint16_t run = fpga_getRun();
-//#ifdef PRINT
+//#ifdef DEBUG
 //	uint16_t thld = fpga_getThld();
 //	BOOL adc_ena = fpga_getAdcEnable();
 //	BOOL run_ena = fpga_getRunEnable();
 //	BOOL permit = fpga_getPermit();
-//	printf("run=%x thld=%x adc_ena=%x run_ena=%x permit=%x\n", run, thld, adc_ena, run_ena, permit);
+//	PRINTF("run=%x thld=%x adc_ena=%x run_ena=%x permit=%x\n", run, thld, adc_ena, run_ena, permit);
 //#endif
 	return run;
 }
@@ -146,17 +146,13 @@ uint16_t fpga_getLimSwMask() { return fpga_read_u16(LIMSW_MASK>>1); }
 
 void fpga_setSoftAlarm() {
 	fpga_write_u16(LIMSW>>1, LIM_SOFT_MSK);
-#ifdef PRINT
-	printf("Soft alarm\n");
-#endif
-}
-void fpga_clearSoftAlarm() {
-	fpga_write_u16(LIMSW_FLAG>>1, LIM_SOFT_MSK);
-#ifdef PRINT
-	printf("Clear soft alarm\n");
-#endif
+	PRINT("Soft alarm\n");
 }
 
+void fpga_clearSoftAlarm() {
+	fpga_write_u16(LIMSW_FLAG>>1, LIM_SOFT_MSK);
+	PRINT("Clear soft alarm\n");
+}
 
 uint16_t fpga_getLimSw() { return fpga_read_u16(LIMSW>>1); }
 uint16_t fpga_getLimSwFlags() { return fpga_read_u16(LIMSW_FLAG>>1); }
@@ -239,7 +235,7 @@ static BOOL test_req = TRUE;
 #endif
 
 void roolback_ack() {
-	printf("RB Start\n");
+	PRINT("RB Start\n");
 #ifdef RB_TEST
 	test_req = FALSE;
 #endif
@@ -324,13 +320,15 @@ void fpga_writeOeReg(BOOL value) { fpga_write_u16(OE>>1, value != 0); }
 #include "stm32h7xx_hal.h"
 
 void printInput() {
+#ifdef DEBUG
 	int lvl = fpga_getInputLevel();
 	int sigi = fpga_getInput();
 	int flag = fpga_getInputFlag();
 	fpga_clearInputFlag((uint16_t)flag);
 	int timeout = fpga_getInputTimeout();
 
-	printf("LVL:%x SIGI:%x F:%x TO:%x\n", lvl, sigi, flag, timeout);
+	PRINT("LVL:%x SIGI:%x F:%x TO:%x\n", lvl, sigi, flag, timeout);
+#endif
 }
 
 void printKey();

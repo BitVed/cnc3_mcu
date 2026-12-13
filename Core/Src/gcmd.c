@@ -152,87 +152,89 @@ double gcmd_R(const gcmd_t* const cmd) { return cmd->I; }
 double gcmd_R2(const gcmd_t* const cmd) { return cmd->I2; }
 
 void gcmd_print(const gcmd_t* const cmd) {
+#ifdef DEBUG
 	if (cmd->valid.flag.M)
-		printf("M%d ", (int)gcmd_M(cmd));
+		PRINT("M%d ", (int)gcmd_M(cmd));
 
 	if (cmd->valid.flag.G)
-		printf("G%d ", (int)cmd->G);
+		PRINT("G%d ", (int)cmd->G);
 
 	if (cmd->valid.flag.P) {
 		decimal_t res = float2fix( gcmd_P(cmd) );
-		printf("P%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("P%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.Q) {
 		decimal_t res = float2fix( gcmd_Q(cmd) );
-		printf("Q%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("Q%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.X) {
 		decimal_t res = float2fix(cmd->X);
-		printf("X%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("X%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.Y) {
 		decimal_t res = float2fix(cmd->Y);
-		printf("Y%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("Y%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.I) {
 		decimal_t res = float2fix(cmd->I);
-		printf("I%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("I%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.J) {
 		decimal_t res = float2fix(cmd->J);
-		printf("J%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("J%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.R) {
 		decimal_t res = float2fix( gcmd_R(cmd) );
-		printf("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.G2)
-		printf("G%d(2) ", (int)cmd->G2);
+		PRINT("G%d(2) ", (int)cmd->G2);
 
 	if (cmd->valid.flag.U) {
 		decimal_t res = float2fix(cmd->U);
-		printf("U%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("U%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.V) {
 		decimal_t res = float2fix(cmd->V);
-		printf("V%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("V%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.I2) {
 		decimal_t res = float2fix(cmd->I2);
-		printf("K%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("K%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.J2) {
 		decimal_t res = float2fix(cmd->J2);
-		printf("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.R2) {
 		decimal_t res = float2fix( gcmd_R2(cmd) );
-		printf("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("L%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.F) {
 		decimal_t res = float2fix(cmd->F);
-		printf("F%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
+		PRINT("F%s%d.%03d ", res.sign ? "-" : "", res.value, res.rem);
 	}
 
 	if (cmd->valid.flag.PCT)
-		printf("%% ");
+		PRINT("%% ");
 
 	if (cmd->valid.flag.EoF)
-		printf("EOF");
+		PRINT("EOF");
 
-	printf("\n");
+	PRINT("\n");
+#endif
 }
 
 void gcmd_printArray(const gcmd_t cmd[], int size) {

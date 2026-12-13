@@ -25,7 +25,7 @@ void soft_wdt_task() {
 			if (cnc_run() && !wdt && cnt) {
 				cnc_onLoseConnection();
 				wdt = TRUE;
-				printf("sWDT");
+				PRINT("sWDT");
 			}
 
 			cnt = 1;

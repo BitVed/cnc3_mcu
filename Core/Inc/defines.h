@@ -1,16 +1,16 @@
 #ifndef INC_DEFINES_H_
 #define INC_DEFINES_H_
 
-#define RESEASE
+#include <stdio.h>
+
 //#define STONE
 
-#if defined(RESEASE)
-	#define VER_TYPE (1) // 0 - stable, 1 - alpha, 2 - beta
+#ifndef DEBUG
+	#define VER_TYPE (1) // 0 - stable, 1 - alpha, 2 - debug
 	#define WDT_ENA // a watch dog timer for MCU program error
 	#define SOFT_WDT // for lose USB connection
 #else
 	#define VER_TYPE (2)
-	#define PRINT
 //	#define SOFT_WDT
 #endif
 
@@ -41,7 +41,7 @@
  * 3.1.3.3 - no F flag and M-codes for reverse
  */
 
-#define DESC ("Meatec;CNC;Mikhail Menshikov")
+#define DESC ("Ageltech;CNC;Mikhail Menshikov")
 
 #define FAC_VER (3) // CNC3
 #define FAC_REV (1)
@@ -56,6 +56,12 @@
 	#define MIN(X, Y) ((X) < (Y) ? (X) : (Y))
 #endif
 
+#ifdef DEBUG
+	#define PRINT(...) printf(__VA_ARGS__)
+#else
+	#define PRINT(...)
+#endif
+
 // Parameters
 #define FPGA_CLOCK (72e6) // Hz
 #define DEFAULT_PAUSE_CLOCK (FPGA_CLOCK / 7200) // 10,000 Hz
@@ -65,8 +71,8 @@
 #define ROLLBACK_DEFAULT	(0.3) // mm. This is the rollback distance after a short circuit
 #define ROLLBACK_ATTEMPTS	(3) // After each rollback, the rollback is repeated again if the short circuit continues
 
-#define F_MIN_MMM ( 0.01 ) // mm/min. Minimum speed
-#define F_MAX_MMM ( 18 ) // mm/min. Maximum speed
+#define F_MIN_MMM (0.01) // mm/min. Minimum speed
+#define F_MAX_MMM (18) // mm/min. Maximum speed
 
 #define MMM_TO_UMS(_MMM) ((_MMM) * (1000.0 / 60.0))
 #define F_MIN_UMS ( MMM_TO_UMS(F_MIN_MMM) ) // um/sec. Minimum speed

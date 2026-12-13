@@ -72,7 +72,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 	size_t len_max = N - 9;
 	if (len > len_max) len = len_max;
 
-//	printf("%x %d %x\n", addr, len, async);
+//	PRINTF("%x %d %x\n", addr, len, async);
 
 	if ((addr & ADDR_MASK) == PA_BAR) {
 		pa_writeBytes(addr & ~ADDR_MASK, len, buf, N, pos);
@@ -83,7 +83,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 			bytes_cnt += len;
 		}
 
-//		printf("%x %d %d %d\n", async, cnt++, bytes_cnt, len);
+//		PRINTF("%x %d %d %d\n", async, cnt++, bytes_cnt, len);
 	} else if ((addr & ADDR_MASK) == MCU_BAR && (addr & 3) == 0 && (len & 3) == 0) {
 		addr32 = (addr & ~ADDR_MASK) >> 2;
 		len32 = len >> 2;
@@ -97,7 +97,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 			if (addr32 < 0x200)
 				switch (addr32) {
 					case 0:
-//						printf("W: A0 %08x\n", wrdata);
+//						PRINTF("W: A0 %08x\n", wrdata);
 						if (wrdata & 1)
 							cnc_runReq();
 						if (wrdata & 1<<8)
@@ -158,9 +158,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 					case 0x30:
 						cnc_reset();
 						fpga_setInputLevel((uint16_t)wrdata);
-#ifdef PRINT
-						printf("WR inLvl:%x\n", (int)wrdata);
-#endif
+						PRINT("WR inLvl:%x\n", (int)wrdata);
 						break;
 					case 0x31:
 						fpga_setMotorDir((uint16_t)wrdata);
@@ -182,9 +180,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 
 					case 0x38:
 						fb_enable(wrdata & 1);
-#ifdef PRINT
-						printf("FB_ENA:%x\n", (int)fb_isEnabledForce());
-#endif
+						PRINT("FB_ENA:%x\n", (int)fb_isEnabledForce());
 						break;
 					case 0x39:
 						fb_setThld((uint16_t)wrdata, (uint16_t)(wrdata>>16)); // low, high
@@ -319,7 +315,7 @@ void ad_writeBurst_irq(const size_t addr, size_t len, const uint8_t buf[], const
 	if (len > len_max)
 		len = len_max;
 
-//	printf("%x %d\n", addr, len);
+//	PRINTF("%x %d\n", addr, len);
 
 	if ((addr & ADDR_MASK) == PA_BAR)
 		pa_writeBytes(addr & ~ADDR_MASK, len, buf, N, 5);
@@ -428,9 +424,7 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 					// Settings
 					case 0x30:
 						rddata = fpga_getInputLevel();
-#ifdef PRINT
-						printf("RD inLvl:%x\n", (unsigned)rddata);
-#endif
+						PRINT("RD inLvl:%x\n", (unsigned)rddata);
 						break;
 					case 0x31:
 						rddata = (uint32_t)enc_getDir()<<16 | (uint32_t)fpga_getMotorDir();
@@ -453,7 +447,7 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 						break;
 					case 0x39:
 						rddata = (uint32_t)fb_highThld()<<16 | (uint32_t)fb_lowThld(); // ADC bits
-//						printf("RD THLD:%x %x\n", (unsigned)fpga_getHighThld(),.. (unsigned)fpga_getLowThld());
+//						PRINTF("RD THLD:%x %x\n", (unsigned)fpga_getHighThld(),.. (unsigned)fpga_getLowThld());
 						break;
 					case 0x3A:
 						rddata = fb_getRollbackTimeout(); // ms
@@ -501,7 +495,9 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 						rddata = (uint32_t)fpga_getADC(7)<<16 | fpga_getADC(6); // shunt hv+
 						break;
 
-					case 0x70: rddata = (uint32_t)center.drum_vel<<24 | (uint32_t)center.attempts<<16 | (uint32_t)center.touches<<8 | (uint32_t)(center.mode && 0xFF); break;
+					case 0x70: rddata = (uint32_t)center.drum_vel<<24	| (uint32_t)center.attempts<<16 |
+										(uint32_t)center.touches<<8		| ((uint32_t)center.mode & 0xFF);
+						break;
 					case 0x71: {
 						double fine_share = round(center.fine_share * 100.0);
 
@@ -599,9 +595,7 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 				}
 			else if (addr32 < 0x220) {
 				rddata = bkp_readRegU32(addr32 & 0x1F);
-#ifdef PRINT
-				printf("Bkp %d %08x\n", (int)(addr32 & 0x1F), (int)rddata);
-#endif
+				PRINT("Bkp %d %08x\n", (int)(addr32 & 0x1F), (int)rddata);
 			}
 			else
 				rddata = 0;			   

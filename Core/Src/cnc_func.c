@@ -1,4 +1,7 @@
 #include "cnc_func.h"
+
+#include <stdbool.h>
+
 #include "defines.h"
 
 #include <stdio.h>
@@ -9,6 +12,19 @@
 #include <fpga_gpo.h>
 #include <math.h>
 #include <limits.h>
+
+bool double_to_int32_checked(double value, int32_t* const result) {
+    if (!isfinite(value))
+        return FALSE;
+
+    value = round(value);
+
+    if (value < (double)INT32_MIN || value > (double)INT32_MAX)
+        return FALSE;
+
+    *result = (int32_t)value;
+    return TRUE;
+}
 
 int32_t double_to_int32(double value) {
 	value = round(value);
@@ -70,12 +86,12 @@ double speed_to_period(double F) {
 	}
 
 //	if (F < F_MIN_MMM || F > F_MAX_MMM) {
-////		printf("T:%d (default)\n", (int)T_DEFAULT_TICK);
+////		PRINTF("T:%d (default)\n", (int)T_DEFAULT_TICK);
 //		return T_MIN_TICK;
 //	}
 
 	double res = (FPGA_CLOCK * 60.0) / F;
-//	printf("T:%d (default)\n", (int)res);
+//	PRINTF("T:%d (default)\n", (int)res);
 	return res; // ticks / mm
 }
 

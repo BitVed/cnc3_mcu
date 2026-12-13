@@ -93,8 +93,7 @@ int center_init(const center_t* const p) {
 		if (center.R >= 0)
 			center.rollback = -center.rollback;
 
-#ifdef PRINT
-		printf("CENTER Md=%d Tou=%d Att=%d DR=%d THLD=%d Z=%d R=%d RB=%d V=%d VF=%d\nA0=%d A1=%d A2=%d\n",
+		PRINT("CENTER Md=%d Tou=%d Att=%d DR=%d THLD=%d Z=%d R=%d RB=%d V=%d VF=%d\nA0=%d A1=%d A2=%d\n",
 				(int)center.mode, (int)center.touches, (int)center.attempts, (int)center.drum_vel,
 				(int)center.thld, (int)round(center.fine_share * 100.0),
 				(int)(center.R * 1000), (int)(center.rollback * 1000),
@@ -103,7 +102,6 @@ int center_init(const center_t* const p) {
 				(int)round(center.angle[1] * (360.0f / (2.0f * M_PI))),
 				(int)round(center.angle[2] * (360.0f / (2.0f * M_PI)))
 			);
-#endif
 
 		return 0;
 	}
@@ -148,23 +146,23 @@ int center_next(float* const T) {
 			gpo_setDrumVel(center.drum_vel);
 			gpo_setDrumEnable(center.drum_vel != 0);
 			fpga_setCenterThld(center.thld);
-#ifdef PRINT
+#ifdef DEBUG
 			fpga_adcSnapshot();
 			uint16_t adc = fpga_getADC(0);
 			uint16_t thld = fpga_getCenterThld();
-			printf("ADC:%x THLD:%x\n", adc, thld);
+			PRINT("ADC:%x THLD:%x\n", adc, thld);
 
 			int fb_ena = fpga_getFeedbackEnable();
 			int soft_permit = fpga_getSoftPermit();
-			printf("FB:%x PERM:%x\n", fb_ena, soft_permit);
+			PRINT("FB:%x PERM:%x\n", fb_ena, soft_permit);
 
 			uint16_t mode = fpga_getCenterMode();
 			int center_ena = mode >> 8;
 			mode &= 0xff;
-			printf("C:%x MD:%x\n", center_ena, (int)mode);
+			PRINT("C:%x MD:%x\n", center_ena, (int)mode);
 
 			uint16_t status = fpga_getStatus();
-			printf("F:%x\n", (int)status);
+			PRINT("F:%x\n", (int)status);
 #endif
 			state = ST_HV;
 		}
@@ -223,9 +221,8 @@ int center_next(float* const T) {
 			if (nx || ny) {
 				step_writeXYUV(0, ts, nx, ny, 0, 0);
 				state = ST_WAIT;
-#ifdef PRINT
-				printf("RB x:%d y:%d\n", (int)nx, (int)ny);
-#endif
+
+				PRINT("RB x:%d y:%d\n", (int)nx, (int)ny);
 			}
 			else {
 				state = ST_IDLE;
@@ -267,9 +264,9 @@ int center_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("Back %d %d\n", nx, ny);
-#endif
+
+					PRINT("Back %d %d\n", nx, ny);
+
 					state = ST_BACK;
 					step++;
 				}
@@ -290,9 +287,9 @@ int center_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("Back %d %d\n", (int)nx, (int)ny);
-#endif
+
+					PRINT("Back %d %d\n", (int)nx, (int)ny);
+
 					state = ST_BACK;
 					step++;
 				}
@@ -311,9 +308,9 @@ int center_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("Back %d %d\n", nx, ny);
-#endif
+
+					PRINT("Back %d %d\n", nx, ny);
+
 					state = ST_BACK;
 					step++;
 				}
@@ -330,8 +327,8 @@ int center_next(float* const T) {
 				An[0].y = N[0].y / (double)att_cnt;
 				An[1].x = N[1].x / (double)att_cnt;
 				An[1].y = N[1].y / (double)att_cnt;
-				An[0].x = N[2].x / (double)att_cnt;
-				An[0].y = N[2].y / (double)att_cnt;
+				Bn[0].x = N[2].x / (double)att_cnt;
+				Bn[0].y = N[2].y / (double)att_cnt;
 				Bn[1].x = N[3].x / (double)att_cnt;
 				Bn[1].y = N[3].y / (double)att_cnt;
 
@@ -387,7 +384,7 @@ int center_next(float* const T) {
 					Cn.x = round(Cn.x);
 					Cn.y = round(Cn.y);
 					nx = (int)Cn.x - nx;
-					ny = (int)Cn.y - nx;
+					ny = (int)Cn.y - ny;
 					state = ST_BACK;
 				}
 				else {
@@ -410,9 +407,7 @@ int center_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("Back %d %d\n", (int)nx, (int)ny);
-#endif
+					PRINT("Back %d %d\n", (int)nx, (int)ny);
 				}
 				else
 					ret = center_error();
@@ -454,9 +449,9 @@ int center_next(float* const T) {
 
 					fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 					step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-					printf("Back %d %d\n", nx, ny);
-#endif
+
+					PRINT("Back %d %d\n", nx, ny);
+
 					state = ST_BACK;
 					step++;
 				}
@@ -514,9 +509,7 @@ int center_next(float* const T) {
 
 						fpga_setCenterMode(FPGA_CENTER_MODE_OFF);
 						step_writeXYUV(0, ts, nx, ny, 0, 0);
-#ifdef PRINT
-						printf("Back %d %d\n", (int)nx, (int)ny);
-#endif
+						PRINT("Back %d %d\n", (int)nx, (int)ny);
 					}
 					else
 						ret = center_error();
@@ -595,20 +588,18 @@ int center_next(float* const T) {
 		break;
 	}
 
-#ifdef PRINT
 	if (state != state_old) {
 		switch (state) {
-		case ST_IDLE:	printf("\tST_IDLE\n"); break;
-		case ST_HV:		printf("\tST_HV\n"); break;
-		case ST_TOUCH:	printf("\tST_TOUCH\n"); break;
-		case ST_CENTER_4R:	printf("\tST_C4R\n"); break;
-		case ST_CENTER_3A:	printf("\tST_C3A\n"); break;
-		case ST_BACK:	printf("\tST_BACK\n"); break;
-		case ST_WAIT:	printf("\tST_WAIT\n"); break;
-		default:		printf("\tstate: %d\n", (int)state); break;
+		case ST_IDLE:	PRINT("\tST_IDLE\n"); break;
+		case ST_HV:		PRINT("\tST_HV\n"); break;
+		case ST_TOUCH:	PRINT("\tST_TOUCH\n"); break;
+		case ST_CENTER_4R:	PRINT("\tST_C4R\n"); break;
+		case ST_CENTER_3A:	PRINT("\tST_C3A\n"); break;
+		case ST_BACK:	PRINT("\tST_BACK\n"); break;
+		case ST_WAIT:	PRINT("\tST_WAIT\n"); break;
+		default:		PRINT("\tstate: %d\n", (int)state); break;
 		}
 	}
-#endif
 
 	return ret;
 }

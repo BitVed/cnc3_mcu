@@ -430,13 +430,13 @@ void pa_enableUV(BOOL value) {
 void pa_print() {
 	for (int i = pa.begin; i < pa.wraddr && i < sizeof(data); i++) {
 		if (data[i] == '\0')
-			printf("\n");
+			PRINT("\n");
 		else
-			printf("%c", data[i]);
+			PRINT("%c", data[i]);
 	}
 
 	if (pa.wraddr > 0 && data[pa.wraddr - 1] != '\0')
-		printf("\nwraddr ERROR!\n");
+		PRINT("\nwraddr ERROR!\n");
 }
 
 // Print current segment
@@ -451,7 +451,7 @@ void pa_printSegment() {
 		BOOL OK = pa_getSegment(&cmd, &gline, &uv_gline, &garc, &uv_garc);
 
 		if (!OK) {
-			printf("Seg Error\n");
+			PRINT("Seg Error\n");
 			return;
 		}
 
@@ -493,7 +493,7 @@ void pa_test() {
 
 	{
 		decimal_t x = float2fix(10.02);
-		printf("%d.%03d\n", x.value, x.rem);
+		PRINT("%d.%03d\n", x.value, x.rem);
 	}
 
 	{

@@ -81,7 +81,7 @@ static BOOL cnc_enable; // the flag that is set by computer
 //}
 
 BOOL gpo_cncEnabled() {
-#if defined(RESEASE)
+#ifndef DEBUG
 	return cnc_enable;
 #else
 	return TRUE;
@@ -153,9 +153,7 @@ int gpo_setDrumEnable(BOOL ena) {
 			return 0;
 
 		uint16_t keys = fpga_getInput();
-#ifdef PRINT
-		printf("KEYS:%x DRUM:%x\n", (int)keys, (int)state);
-#endif
+		PRINT("KEYS:%x DRUM:%x\n", (int)keys, (int)state);
 
 		if ( (keys & (SIGI_REV_MSK | SIGI_FWD_MSK)) == (SIGI_REV_MSK | SIGI_FWD_MSK) || dato32.field.drum_state != DRUM_DIS ) // limit switch error, state error
 			gpo_setDrumState(DRUM_DIS);
@@ -378,11 +376,11 @@ void gpo_apply() {
 
 		uint16_t flags = fpga_getFlags();
 
-		printf("KEY:%05x(CLK:%05x) LS:%02x(REG:%02x) F:%x CTRL:%04x%08x IND:%04x\n",\
+		PRINTF("KEY:%05x(CLK:%05x) LS:%02x(REG:%02x) F:%x CTRL:%04x%08x IND:%04x\n",\
 				(unsigned)keys, (unsigned)clicked, (unsigned)limsw, (unsigned)limsw_reg, (unsigned)flags, (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)ind);
 	}
 
-	printf("Apply CTRL:%04x%08x IND:%04x\n",\
+	PRINTF("Apply CTRL:%04x%08x IND:%04x\n",\
 			(unsigned)(data48.data>>32), (unsigned)data48.data, (unsigned)data16.data);
 			*/
 
@@ -402,7 +400,7 @@ void gpo_apply() {
 
 		uint16_t flags = fpga_getFlags();
 
-		printf("KEY:%05x(CLK:%05x) LS:%02x(REG:%02x) F:%x CTRL:%04x%08x IND:%04x\n",\
+		PRINTF("KEY:%05x(CLK:%05x) LS:%02x(REG:%02x) F:%x CTRL:%04x%08x IND:%04x\n",\
 				(unsigned)keys, (unsigned)clicked, (unsigned)limsw, (unsigned)limsw_reg, (unsigned)flags, (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)ind);
 	}
 	*/
@@ -564,7 +562,7 @@ void fpga_init() {
 	fpga_setFeedbackEnable(FALSE); // ADC disabled
 
 //	uint32_t timeout = fpga_MsToPauseTicks(30e3);
-//	printf("TO %d\n", (int)timeout); // 0.1 ms
+//	PRINTF("TO %d\n", (int)timeout); // 0.1 ms
 //	fpga_setTimeout( timeout ); // ms todo:uncomment
 
 	fpga_clearTimeout();
@@ -590,8 +588,10 @@ void ind_test_task() {
 
 	if (!init) {
 		fpga_testEnable(TRUE);
+#ifdef DEBUG
 		BOOL ena = fpga_testEnabled();
-		printf("TEST ENA: %x\n", (int)ena);
+		PRINT("TEST ENA: %x\n", (int)ena);
+#endif
 		init = TRUE;
 	}
 
@@ -603,8 +603,10 @@ void ind_test_task() {
 
 		// TEST
 		fpga_setPult(ind);
+#ifdef DEBUG
 		uint16_t ind_reg = fpga_getPult();
-		printf("IND: %x\n", (int)ind_reg);
+		PRINT("IND: %x\n", (int)ind_reg);
+#endif
 
 		ind <<= 1;
 
@@ -613,8 +615,10 @@ void ind_test_task() {
 
 		//
 		fpga_setOutput(sig_out);
+#ifdef DEBUG
 		uint16_t sigo_reg = fpga_getOutput();
-		printf("SIGO: %x\n", (int)sigo_reg);
+		PRINT("SIGO: %x\n", (int)sigo_reg);
+#endif
 
 		sig_out <<= 1;
 
@@ -674,10 +678,11 @@ void pult_test_task() {
 			i++;
 
 		gpo_apply();
-
+#ifdef DEBUG
 		uint16_t sigo_reg = fpga_getOutput();
 		uint16_t gen_reg = fpga_getGenerator();
 
-		printf("WR:%08x GEN:%04x SIGO: %04x\n", (int)dato32.data, (int)sigo_reg, (int)gen_reg);
+		PRINT("WR:%08x GEN:%04x SIGO: %04x\n", (int)dato32.data, (int)sigo_reg, (int)gen_reg);
+#endif
 	}
 }

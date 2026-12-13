@@ -84,10 +84,9 @@ size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
 
 		d_pos_x_enc = enc_reg_valid.flag.x ? pos_x_enc - pos_enc_reg[0] : 0; // Encoder step (5, -5)
 		d_pos_y_enc = enc_reg_valid.flag.y ? pos_y_enc - pos_enc_reg[1] : 0;
-#ifdef PRINT
-		printf("ID %d Mtr (%d %d) Enc (%d %d) EncReg (%d %d) xyEnc (%d %d)\n",\
+
+		PRINT("ID %d Mtr (%d %d) Enc (%d %d) EncReg (%d %d) xyEnc (%d %d)\n",\
 				(int)step_id, (int)p_mtr_pt->x, (int)p_mtr_pt->y, (int)enc_x, (int)enc_y, (int)enc_reg[0], (int)enc_reg[1], (int)pos_x_enc, (int)pos_y_enc);
-#endif
 
 //		BOOL cond_x = !enc_reg_valid.flag.x || ((d_enc_x && d_pos_x_enc) || abs(d_enc_x) > 1); // There were encoder and steps
 //		BOOL cond_y = !enc_reg_valid.flag.y || ((d_enc_y && d_pos_y_enc) || abs(d_enc_y) > 1); // ??
@@ -124,9 +123,8 @@ size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
 			} else if (p_arc->flag.valid) {
 				step_id = arc_getPos(p_arc, &xy_mm, cnc_scaleXY(), is_last);
 			}
-#ifdef PRINT
-			printf("New (%d %d) ID %d\n", (int)p_mtr_pt->x, (int)p_mtr_pt->y, (int)step_id);
-#endif
+
+			PRINT("New (%d %d) ID %d\n", (int)p_mtr_pt->x, (int)p_mtr_pt->y, (int)step_id);
 		}
 
 		if (enc_flags & 1) {

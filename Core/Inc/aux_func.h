@@ -3,9 +3,13 @@
 
 #include "my_types.h"
 
+#include <stdbool.h>
+
 //#define MIN(A, B) ((A) < (B) ? (A) : (B))
 
 void printBytes(const uint8_t buf[], int N, int start_index, int len);
+
+bool diff_s32(int32_t a, int32_t b, int32_t* const result);
 
 uint8_t read_u8(const uint8_t buf[], const size_t N, size_t* const pos);
 uint8_t read_u8_ring(const uint8_t buf[], const size_t N, size_t* const pos);

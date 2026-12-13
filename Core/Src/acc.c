@@ -38,18 +38,14 @@ static BOOL acc_check(float* const acc) {
 void acc_setAcc(float acc) {
 	if (acc_check(&acc)) {
 		m_acc = acc * COE_UMSEC2_TO_MMTICK2;
-#ifdef PRINT
-		printf("ACC=%d\n", (int)round(acc)); // print acceleration
-#endif
+		PRINT("ACC=%d\n", (int)round(acc)); // print acceleration
 	}
 }
 
 void acc_setDec(float dec) {
 	if (acc_check(&dec)) {
 		m_dec = dec * COE_UMSEC2_TO_MMTICK2;
-#ifdef PRINT
-		printf("DEC=%d\n", (int)round(dec)); // print acceleration
-#endif
+		PRINT("DEC=%d\n", (int)round(dec)); // print acceleration
 	}
 }
 

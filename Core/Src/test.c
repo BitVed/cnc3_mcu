@@ -16,16 +16,16 @@
 
 void test() {
 #ifdef TEST
-	printf("CNC %d.%d.%d.%d%s ", FAC_VER, FAC_REV, VER, REV, VER_TYPE == 0 ? "a" : VER_TYPE == 1 ? "b" : VER_TYPE == 2 ? "" : "err" );
-	printf("%s %s ", __DATE__, __TIME__);
-	printf("at %d Hz\n", (int)SystemCoreClock);
+	PRINT("CNC %d.%d.%d.%d%s ", FAC_VER, FAC_REV, VER, REV, VER_TYPE == 0 ? "a" : VER_TYPE == 1 ? "b" : VER_TYPE == 2 ? "" : "err" );
+	PRINT("%s %s ", __DATE__, __TIME__);
+	PRINT("at %d Hz\n", (int)SystemCoreClock);
 
 	cnc_version_t ver = fpga_getVersion();
-	printf("FPGA %d.%d.%d.%d%s ",\
+	PRINT("FPGA %d.%d.%d.%d%s ",\
 			ver.field.fac_ver, ver.field.fac_rev, ver.field.ver, ver.field.rev,\
 			ver.field.type == 0 ? "a" : ver.field.type == 1 ? "b" : ver.field.type == 2 ? "" : "err" );
 
-	printf("Test\n");
+	PRINT("Test\n");
 	switch (TEST) {
 	case 0:
 		fpga_print_u16(0, 31);
@@ -52,43 +52,47 @@ void test() {
 }
 
 void fpga_print_u16(uint16_t first_addr, uint16_t last_addr) {
+#ifdef DEBUG
 	uint16_t a;
 
 	for (a = first_addr; a <= last_addr; a++) {
 		uint16_t d = fpga_read_u16(a);
 
-		if ((a & 0xF) == 0) printf("%04X: ", (unsigned)a);
+		if ((a & 0xF) == 0) PRINT("%04X: ", (unsigned)a);
 
-		printf("%04X", (unsigned)d);
+		PRINT("%04X", (unsigned)d);
 
 		if ((a & 0xF) == 0xF)
-			printf("\n");
+			PRINT("\n");
 		else
-			printf(" ");
+			PRINT(" ");
 	}
 
 	if ((a & 0xF) != 0)
-		printf("\n");
+		PRINT("\n");
+#endif
 }
 
 void fpga_print_u32(uint16_t start, uint16_t stop) {
+#ifdef DEBUG
 	uint16_t a;
 
 	for (a = start; a <= stop; a++) {
 		uint32_t d = fpga_read_u32(a);
 
-		if ((a & 0x7) == 0) printf("%04X: ", (unsigned)a);
+		if ((a & 0x7) == 0) PRINT("%04X: ", (unsigned)a);
 
-		printf("%08X", (unsigned)d);
+		PRINT("%08X", (unsigned)d);
 
 		if ((a & 0x7) == 0x7)
-			printf("\n");
+			PRINT("\n");
 		else
-			printf(" ");
+			PRINT(" ");
 	}
 
 	if ((a & 0x7) != 0)
-		printf("\n");
+		PRINT("\n");
+#endif
 }
 
 void fpga_rw32(uint16_t start, uint16_t stop) {
@@ -133,7 +137,7 @@ void one_step_task(uint8_t i, double vel) {
 			fpga_setMotorOE(TRUE);
 
 			T = (uint32_t)round(FPGA_CLOCK / fabs(vel)) - 1;
-
+#ifdef DEBUG
 			uint16_t low_thld = fpga_getLowThld();
 			uint16_t high_thld = fpga_getHighThld();
 			BOOL fb_ena = fpga_getFeedbackEnable();
@@ -141,19 +145,21 @@ void one_step_task(uint8_t i, double vel) {
 			BOOL permit = fpga_getPermit();
 			BOOL oe = fpga_getMotorOE();
 
-			printf("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
-
+			PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
+#endif
 			init = FALSE;
 		}
 
 		if (fpga_getStop()) {
 			fpga_step(i, 1, T);
+#ifdef DEBUG
 			uint16_t run = fpga_getRun();
 			int32_t read_N = fpga_getN(i);
 			uint32_t read_T = fpga_getT(i);
 			BOOL permit = fpga_getPermit();
 
-			printf("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
+			PRINT("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
+#endif
 		}
 	}
 }
@@ -171,7 +177,7 @@ void step_by_step_task(double vel) {
 		fpga_setMotorOE(TRUE);
 
 		T = (uint32_t)round(FPGA_CLOCK / fabs(vel)) - 1;
-
+#ifdef DEBUG
 		uint16_t low_thld = fpga_getLowThld();
 		uint16_t high_thld = fpga_getHighThld();
 		BOOL fb_ena = fpga_getFeedbackEnable();
@@ -179,8 +185,8 @@ void step_by_step_task(double vel) {
 		BOOL permit = fpga_getPermit();
 		BOOL oe = fpga_getMotorOE();
 
-		printf("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
-
+		PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
+#endif
 		init = FALSE;
 	}
 
@@ -194,7 +200,7 @@ void step_by_step_task(double vel) {
 //		uint32_t read_T = getT(i);
 //		BOOL permit = getPermit();
 
-//		printf("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
+//		PRINTF("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
 
 		i++;
 	}
@@ -241,10 +247,14 @@ void step_by_step_slow_task() {
 
 			fpga_globalSnapshot();
 
+#ifdef DEBUG
 			int pos_x = fpga_getPos(0);
 			int pos_y = fpga_getPos(1);
 
-			printf("Pos:[%d, %d] f:%x\n", pos_x, pos_y, flags);
+			PRINT("Pos:[%d, %d] f:%x\n", pos_x, pos_y, flags);
+#else
+			(void)flags;
+#endif
 		}
 	}
 	else { // initial
@@ -256,7 +266,7 @@ void step_by_step_slow_task() {
 		fpga_setLowThld(0xFFFF);
 		fpga_setHighThld(0xFFFF);
 		fpga_setMotorOE(TRUE);
-
+#ifdef DEBUG
 		uint16_t low_thld = fpga_getLowThld();
 		uint16_t high_thld = fpga_getHighThld();
 		BOOL fb_ena = fpga_getFeedbackEnable();
@@ -264,7 +274,8 @@ void step_by_step_slow_task() {
 		BOOL permit = fpga_getPermit();
 		BOOL oe = fpga_getMotorOE();
 
-		printf("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
+		PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
+#endif
 	}
 }
 
@@ -277,9 +288,10 @@ void dati_task() {
 
 		if (toc - tic >= TEST_PERIOD) {
 			tic += TEST_PERIOD;
-
+#ifdef DEBUG
 			uint16_t keys = fpga_getInput();
-			printf("DI: %04x\n", (int)keys);
+			PRINT("DI: %04x\n", (int)keys);
+#endif
 		}
 	}
 	else { // initial
@@ -297,21 +309,24 @@ void dato_task(uint16_t ind, uint64_t ctrl) {
 
 		if (toc - tic >= TEST_PERIOD / 10) {
 			tic += TEST_PERIOD;
-
+#ifdef DEBUG
 			uint16_t rd_ind = fpga_getPultOld();
 			uint64_t rd_ctrl = fpga_getControlsOld();
 			uint64_t keys = fpga_getInput();
+#endif
 
 			fpga_setPult(ind); // console
 			fpga_setControls((uint32_t)ctrl);
 
-			printf("KEYS: %04x\n", (unsigned)keys);
+#ifdef DEBUG
+			PRINT("KEYS: %04x\n", (unsigned)keys);
 
 			BOOL OK = rd_ind == ind;
-			printf("IND W: %04x R: %04x ERR: %x\n", (unsigned)ind, (unsigned)rd_ind, (int)!OK);
+			PRINT("IND W: %04x R: %04x ERR: %x\n", (unsigned)ind, (unsigned)rd_ind, (int)!OK);
 
 			OK = rd_ctrl == ctrl;
-			printf("CTRL W: %04x%08x R: %04x%08x ERR: %x\n", (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)(rd_ctrl>>32), (unsigned)rd_ctrl, (int)!OK);
+			PRINT("CTRL W: %04x%08x R: %04x%08x ERR: %x\n", (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)(rd_ctrl>>32), (unsigned)rd_ctrl, (int)!OK);
+#endif
 		}
 	}
 	else { // initial
@@ -334,9 +349,9 @@ void dato48_task() {
 
 		if (toc - tic >= 1000) {
 			tic += 1000;
-
+#ifdef DEBUG
 			uint64_t rd_ctrl = fpga_getControlsOld();
-
+#endif
 			if (width > 99) width = 2;
 			if (interval > 32) interval = 2;
 			if (current_idx >= CURRENT_CODES) current_idx = 0;
@@ -372,8 +387,9 @@ void dato48_task() {
 					}
 				}
 			}
-
-			printf("CTRL W: %04x%08x R: %04x%08x\n", (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)(rd_ctrl>>32), (unsigned)rd_ctrl);
+#ifdef DEBUG
+			PRINT("CTRL W: %04x%08x R: %04x%08x\n", (unsigned)(ctrl>>32), (unsigned)ctrl, (unsigned)(rd_ctrl>>32), (unsigned)rd_ctrl);
+#endif
 
 			// Motors test
 			uint32_t T = speed_to_period((uint32_t)(300.0 / 1000.0 * 60));
@@ -410,12 +426,13 @@ void dato16_task() {
 
 		if (toc - tic >= 1000) {
 			tic += 1000;
-
+#ifdef DEBUG
 			uint16_t rd_ind = fpga_getPultOld();
-
+#endif
 			fpga_setPult(data);
-
-			printf("IND W:%04x R:%04x\n", (unsigned)data, (unsigned)rd_ind);
+#ifdef DEBUG
+			PRINT("IND W:%04x R:%04x\n", (unsigned)data, (unsigned)rd_ind);
+#endif
 
 			if (data == 0)
 				data = 1;
@@ -445,7 +462,7 @@ void dati16_task() {
 
 		if (toc - tic >= PERIOD) {
 			tic += PERIOD;
-
+#ifdef DEBUG
 			uint32_t keys = fpga_getInput();
 			uint32_t up = fpga_getInputFlag();
 			uint16_t limsw = fpga_getLimSw();
@@ -456,8 +473,9 @@ void dati16_task() {
 
 			uint16_t flags = fpga_getStatus();
 
-			printf("KEY:%05x(UP:%05x) LS:%02x(REG:%02x) F:%x IND:%04x CTRL:%04x%08x\n",\
+			PRINT("KEY:%05x(UP:%05x) LS:%02x(REG:%02x) F:%x IND:%04x CTRL:%04x%08x\n",\
 					(unsigned)keys, (unsigned)up, (unsigned)limsw, (unsigned)limsw_reg, (unsigned)flags, (unsigned)ind, (unsigned)(ctrl>>32), (unsigned)ctrl);
+#endif
 		}
 	}
 	else { // initial
@@ -475,15 +493,16 @@ void adc_task() {
 
 		if (toc - tic >= TEST_PERIOD) {
 			tic += TEST_PERIOD;
-
+#ifdef DEBUG
 			fpga_adcSnapshot();
-			printf("ADC");
+			PRINT("ADC");
 			for (uint8_t i = 0; i < ADC_NUM; i++) {
 				uint16_t adc = fpga_getADC(i);
 
-				printf(" %03x(%d)", (int)adc, (int)adc);
+				PRINT(" %03x(%d)", (int)adc, (int)adc);
 			}
-			printf("\n");
+			PRINT("\n");
+#endif
 		}
 	}
 	else { // initial

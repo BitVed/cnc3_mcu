@@ -297,6 +297,7 @@ extern int32_t param_reg[2*MOTORS]; // motors + encoders
 extern uint8_t direct_valid;
 
 void cnc_test_direct() {
+#ifdef DEBUG
 	fb_enable(FALSE);
 	fpga_setSoftPermit(TRUE);
 	fpga_setInputLevel(0x000);
@@ -304,19 +305,19 @@ void cnc_test_direct() {
 	fpga_setMotorOE(TRUE); // Hold Off
 
 	uint16_t res = fpga_getRun();
-	printf("RUN:%04x\n", res);
+	PRINT("RUN:%04x\n", res);
 
 	uint16_t limsw_reg = fpga_getLimSwFlags();
-	printf("limsw_reg:%02x\n", limsw_reg);
+	PRINT("limsw_reg:%02x\n", limsw_reg);
 
 	while (limsw_reg) {
 		fpga_clearLimSwFlags(limsw_reg);
 		limsw_reg = fpga_getLimSwFlags();
-		printf("limsw_reg:%02x\n", limsw_reg);
+		PRINT("limsw_reg:%02x\n", limsw_reg);
 	}
 
 	uint16_t adc_state = fpga_getADCStatus();
-	printf("adc_state:%x\n", adc_state);
+	PRINT("adc_state:%x\n", adc_state);
 
 	param_reg[0] = 10;
 	param_reg[1] = ms_to_tick(1000);
@@ -331,15 +332,16 @@ void cnc_test_direct() {
 	cnc_reqG1();
 
 	res = fpga_getRun();
-	printf("RUN:%04x\n", res);
+	PRINT("RUN:%04x\n", res);
 
 	limsw_reg = fpga_getLimSwFlags();
-	printf("limsw_reg:%04x\n", limsw_reg);
+	PRINT("limsw_reg:%04x\n", limsw_reg);
 
 	adc_state = fpga_getADCStatus();
-	printf("adc_state:%x\n", adc_state);
+	PRINT("adc_state:%x\n", adc_state);
 
 	cnc_printState();
+#endif
 }
 
 void cnc_direct_test_task() {
@@ -354,14 +356,16 @@ void cnc_direct_test_task() {
 		fpga_setSoftPermit(TRUE);
 	}
 
+#ifdef DEBUG
 	uint16_t res = fpga_getRun();
-	printf("RUN:%04x\n", res);
+	PRINT("RUN:%04x\n", res);
 
 	uint16_t limsw_reg = fpga_getLimSwFlags();
-	printf("limsw_reg:%04x\n", limsw_reg);
+	PRINT("limsw_reg:%04x\n", limsw_reg);
 
 	uint16_t adc_state = fpga_getADCStatus();
-	printf("adc_state:%x\n", adc_state);
+	PRINT("adc_state:%x\n", adc_state);
+#endif
 
 	cnc_printState();
 

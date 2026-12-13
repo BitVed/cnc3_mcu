@@ -65,7 +65,7 @@ void com_task() {
 		size_t len = rx_buf_data_size();
 		const uint8_t* const bytes = (uint8_t*)rx_buf.array;
 
-//		printf("%d %x %x %d\n", (int)size, (int)cmd, (int)addr, (int)len);
+//		PRINTF("%d %x %x %d\n", (int)size, (int)cmd, (int)addr, (int)len);
 
 		switch (cmd) {
 		case CMD_WRITE: //case CMD_WRITE_BURST:
@@ -78,8 +78,8 @@ void com_task() {
 					rx_buf_rdack();
 				}
 				else {
-//					printf("A%x L%d:\n", (int)addr, (int)len);
-//					printf("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
+//					PRINTF("A%x L%d:\n", (int)addr, (int)len);
+//					PRINTF("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
 					__error(cmd, addr);
 				}
 			}
@@ -98,8 +98,8 @@ void com_task() {
 					rx_buf_rdack();
 				}
 				else {
-//					printf("C%d A%x L%d\n", rdevent.cmd, (int)rdevent.addr, (int)rdevent.len);
-//					printf("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
+//					PRINTF("C%d A%x L%d\n", rdevent.cmd, (int)rdevent.addr, (int)rdevent.len);
+//					PRINTF("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
 					__error(cmd, addr);
 				}
 			}
@@ -121,8 +121,8 @@ void com_task() {
 					rx_buf_rdack();
 				}
 				else {
-//					printf("C%d A%x L%d\n", rdevent.cmd, (int)rdevent.addr, (int)rdevent.len);
-//					printf("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
+//					PRINTF("C%d A%x L%d\n", rdevent.cmd, (int)rdevent.addr, (int)rdevent.len);
+//					PRINTF("CRC ERR %x (exp %x)\n", (int)rx_crc, (int)calc_crc);
 					__error(cmd, addr);
 				}
 			}
@@ -150,6 +150,11 @@ void com_task() {
 
 		const USBD_CDC_HandleTypeDef* const hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
 
+		if (hcdc == NULL) {
+		    burst_read_reset();
+		    return;
+		}
+
 		if (hcdc->TxState != 0)
 			result = USBD_BUSY;
 		else
@@ -158,7 +163,7 @@ void com_task() {
 		switch (result) {
 		case USBD_OK:
 			burst_cnt += len;
-//			printf("%d (%d)\n", (int)burst_cnt, (int)len);
+//			PRINTF("%d (%d)\n", (int)burst_cnt, (int)len);
 
 			if (burst_read) {
 				burst_rdaddr += len;
@@ -173,12 +178,12 @@ void com_task() {
 
 		case USBD_BUSY:
 			burst_read = TRUE;
-//			printf("USBD_BUSY\n");
+//			PRINTF("USBD_BUSY\n");
 			break;
 
 		default:
 			burst_read_reset();
-			printf("Burst read err %d\n", (int)result);
+			PRINT("Burst read err %d\n", (int)result);
 			break;
 		}
 	}
@@ -205,8 +210,8 @@ void burst_write_irq() {
 	uint32_t addr = rx_buf_addr();
 	size_t len = rx_buf_data_size();
 
-//	printf("%d\n", (int)len);
-//	printf("%d %x %x %d\n", (int)size, (int)cmd, (int)addr, (int)len);
+//	PRINTF("%d\n", (int)len);
+//	PRINTF("%d %x %x %d\n", (int)size, (int)cmd, (int)addr, (int)len);
 
 	if (size == len + 9) {
 		uint32_t calc_crc = crc32(bytes, len + 5);

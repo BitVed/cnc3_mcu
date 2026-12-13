@@ -68,9 +68,9 @@ void bkp_printSramString(size_t pos, size_t N) {
 		end = BKP_SIZE;
 
 	for (int i = pos; i < end && bkpSram[i] != '\0'; i++)
-		printf("%c", (char)bkpSram[i]);
+		PRINT("%c", (char)bkpSram[i]);
 
-	printf("\n");
+	PRINT("\n");
 
 //	__HAL_RCC_BKPSRAM_CLK_DISABLE();
 }
@@ -87,11 +87,11 @@ void bkp_printRegString() {
 				stop = 1;
 				break;
 			}
-			printf("%c", (char)data8[j]);
+			PRINT("%c", (char)data8[j]);
 		}
 	}
 
-	printf("\n");
+	PRINT("\n");
 }
 
 void bkp_printSram(size_t pos, size_t N) {
@@ -103,30 +103,33 @@ void bkp_printSram(size_t pos, size_t N) {
 		end = BKP_SIZE;
 
 	for (int i = pos; ; ) {
-		printf("%02x", (int)bkpSram[i++]);
+		PRINT("%02x", (int)bkpSram[i++]);
 
 		if (i >= end) {
-			printf("\n");
+			PRINT("\n");
 			break;
 		}
 		else if ((i & 0xf) == 0)
-			printf("\n");
+			PRINT("\n");
 		else
-			printf(" ");
+			PRINT(" ");
 	}
 
 //	__HAL_RCC_BKPSRAM_CLK_DISABLE();
 }
 
 void bkp_printReg() {
+#ifdef DEBUG
 	for (int i = 0; i < BKP_REG32_NUM; i++) {
 		uint32_t data = HAL_RTCEx_BKUPRead(&hrtc, i);
-		printf("%08x", (int)data);
+		PRINT("%08x", (int)data);
+
 		if ((i & 0x3) == 3)
-			printf("\n");
+			PRINT("\n");
 		else
-			printf(" ");
+			PRINT(" ");
 	}
+#endif
 }
 
 void bkp_writeStringSram(size_t pos, const char* str, size_t N) {
@@ -178,22 +181,16 @@ void bkp_saveContextReg(cnc_context_t* const ctx) {
 //	ctx->field.backup_valid = 1;
 	ctx->bytes[52] |= 1;
 
-#ifdef PRINT
-	printf("Backup\n");
-#endif
+	PRINT("Backup\n");
 
 	for (int i = 0; i < BKP_REG32_NUM; i++) {
 		if (i < sizeof(cnc_context_t) / sizeof(uint32_t)) {
 			HAL_RTCEx_BKUPWrite(&hrtc, i, ctx->data[i]);
-#ifdef PRINT
-			printf("%d %08x\n", i , (int)ctx->data[i]);
-#endif
+			PRINT("%d %08x\n", i , (int)ctx->data[i]);
 		}
 		else {
 			HAL_RTCEx_BKUPWrite(&hrtc, i, 0);
-#ifdef PRINT
-			printf("%d 0\n", i);
-#endif
+			PRINT("%d 0\n", i);
 		}
 	}
 }
@@ -239,40 +236,42 @@ void bkp_print() {
 	if ( bkp_readContextReg(&bkp_ctx) )
 	  print_cnc_context(&bkp_ctx);
 	else
-	  printf("No backup\n");
+	  PRINT("No backup\n");
 }
 
 void bkp_test() {
+#ifdef DEBUG
 	//static const char __date__[16] = __DATE__;
 //	static const char __time__[16] = __TIME__;
 //	size_t base = 0, N = 64;
 
-	printf("Backup Test\n");
+	PRINT("Backup Test\n");
 
 	bkp_enable();
 
 	HAL_PWREx_EnableMonitoring();
 	uint32_t temp = HAL_PWREx_GetTemperatureLevel();
 	uint32_t vbat = HAL_PWREx_GetVBATLevel();
-	printf("Temp:%x V:%x\n", (int)temp, (int)vbat);
+	PRINT("Temp:%x V:%x\n", (int)temp, (int)vbat);
 
-	printf("Read Backup Regs\n");
+	PRINT("Read Backup Regs\n");
 	bkp_printReg();
 
-	printf("Write Backup Regs\n");
+	PRINT("Write Backup Regs\n");
 	for (int i = 0; i < 32; i++)
 		HAL_RTCEx_BKUPWrite(&hrtc, i, i);
 
-	printf("Read Backup Regs\n");
+	PRINT("Read Backup Regs\n");
 	bkp_printReg();
 
-//	printf("Write\n");
+//	PRINTF("Write\n");
 //	bkp_write_string(base, __time__, sizeof(__time__));
-//	printf("Read\n");
+//	PRINTF("Read\n");
 //	bkp_print_string(base, N);
 //	bkp_print_bytes(base, N);
 
 	HAL_PWREx_DisableMonitoring();
 	HAL_PWREx_DisableBkUpReg();
 	HAL_PWR_DisableBkUpAccess();
+#endif
 }

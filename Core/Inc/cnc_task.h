@@ -8,7 +8,7 @@
 #include "center.h"
 
 //#define TEST_REVERSE
-#ifndef RESEASE
+#ifdef DEBUG
 //	#define TEST_NUM (13)
 #endif
 //#define RB_TEST (0)

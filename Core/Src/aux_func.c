@@ -10,12 +10,22 @@ void printBytes(const uint8_t buf[], int N, int start_index, int len) {
 
     for (i = 0, a = start_index; i < len && a < N; i++, a++)
         if ((i & 7) == 7)
-            printf("%02x\n", buf[a]);
+            PRINT("%02x\n", buf[a]);
         else
-            printf("%02x ", buf[a]);
+            PRINT("%02x ", buf[a]);
 
     if ((i & 7) != 7)
-        printf("\n");
+        PRINT("\n");
+}
+
+bool diff_s32(int32_t a, int32_t b, int32_t* const result) {
+	int64_t diff = (int64_t)a - (int64_t)b;
+
+	if (diff < -INT32_MAX || diff > INT32_MAX)
+		return false;
+
+	*result = (int32_t)diff;
+	return true;
 }
 
 uint8_t read_u8(const uint8_t buf[], const size_t N, size_t* const pos) {
@@ -309,9 +319,9 @@ decimal_t float2fix(double value) {
 
 void decimal_print(const decimal_t* const x) {
 	if (x)
-		printf("%s%d.%03d", x->sign ? "-" : "", x->value, x->rem);
+		PRINT("%s%d.%03d", x->sign ? "-" : "", x->value, x->rem);
 	else
-		printf("NULL");
+		PRINT("NULL");
 }
 
 void double_print(double x) {
@@ -326,14 +336,14 @@ void mm_print(double x) {
 
 //void fpoint_print(const fpoint_t* const pt) {
 //	if (pt) {
-//		printf("(");
+//		PRINTF("(");
 //		decimal_print(pt->x);
-//		printf(", ");
+//		PRINTF(", ");
 //		decimal_print(pt->y);
-//		printf(")");
+//		PRINTF(")");
 //	}
 //	else
-//		printf("NULL");
+//		PRINTF("NULL");
 //}
 
 //BOOL angle_cmp2(fpoint_t* const C, point_t* const base, point_t* const pt) {

@@ -213,9 +213,9 @@ int main(void)
 //  cnc_enc_cut_tb();
 
   if (hard_wdt())
-	  printf("WDT\n");
+	  PRINT("WDT\n");
   else
-	  printf("Hello World! %d.%d.%d.%d\n", FAC_VER, FAC_REV, VER, REV);
+	  PRINT("Hello World! %d.%d.%d.%d\n", FAC_VER, FAC_REV, VER, REV);
 
   gpo_setWireControlEnable(FALSE);
 
@@ -372,7 +372,7 @@ void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
   /* User can add his own implementation to report the file name and line number,
-     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+     ex: PRINTF("Wrong parameters value: file %s on line %d\r\n", file, line) */
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
