@@ -70,6 +70,17 @@ static double rb_len = ROLLBACK_DEFAULT;
 static unsigned rb_attempts = ROLLBACK_ATTEMPTS, rb_attempt;
 
 static BOOL fault;
+
+static inline int32_t diff_s32(int32_t a, int32_t b) {
+	int64_t diff = (int64_t)a - (int64_t)b;
+	if (diff < INT32_MIN)
+		return 0;
+	else if (diff > INT32_MAX)
+		return 0;
+	else
+		return (int32_t)diff;
+}
+
 BOOL cnc_fault() { return fault || soft_wdt(); }
 
 void cnc_clearDirectParam(cnc_param_t* const par) {
@@ -1093,22 +1104,26 @@ static void motor_sm() {
 				//
 				if (line.valid) {
 					xy_mm = line_getPoint(&line, step_id, &is_last[0], &valid[0]);
-					ts_xy = abs(step_id - step_id_prev) * line.step * t; // clocks per elementary step
+					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+					ts_xy = step_delta * line.step * t; // clocks per elementary step
 				}
 				else if (arc.flag.valid) {
 					xy_mm = arc_getPoint(&arc, step_id, &is_last[0], &valid[0]);
-					ts_xy = abs(step_id - step_id_prev) * arc.step_rad * arc.R * t;
+					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+					ts_xy = step_delta * arc.step_rad * arc.R * t;
 				}
 				else
 					ts_xy = 0;
 
 				if (uv_line.valid) {
 					uv_mm = line_getPoint(&uv_line, step_id, &is_last[1], &valid[1]);
-					ts_uv = abs(step_id - step_id_prev) * uv_line.step * t;
+					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+					ts_uv = step_delta * uv_line.step * t;
 				}
 				else if (uv_arc.flag.valid) {
 					uv_mm = arc_getPoint(&uv_arc, step_id, &is_last[1], &valid[1]);
-					ts_uv = abs(step_id - step_id_prev) * uv_arc.step_rad * arc.R * t;
+					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+					ts_uv = step_delta * uv_arc.step_rad * uv_arc.R * t;
 				}
 				else
 					ts_uv = 0;
@@ -1136,10 +1151,10 @@ static void motor_sm() {
 				else
 					valid[0] = valid[1] = FALSE;
 
-				int32_t nx = valid[0] ? next.x - mtr_pt.x : 0;
-				int32_t ny = valid[0] ? next.y - mtr_pt.y : 0;
-				int32_t nu = valid[1] ? uv_next.x - mtr_uv_pt.x : 0;
-				int32_t nv = valid[1] ? uv_next.y - mtr_uv_pt.y : 0;
+				int32_t nx = valid[0] ? diff_s32(next.x, mtr_pt.x) : 0;
+				int32_t ny = valid[0] ? diff_s32(next.y, mtr_pt.y) : 0;
+				int32_t nu = valid[1] ? diff_s32(uv_next.x, mtr_uv_pt.x) : 0;
+				int32_t nv = valid[1] ? diff_s32(uv_next.y, mtr_uv_pt.y) : 0;
 
 	//			double ts_xy = ilength(nx, ny) * t;
 	//			double ts_uv = ilength(nu, nv) * t;

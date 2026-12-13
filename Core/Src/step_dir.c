@@ -132,7 +132,15 @@ void step_write(uint32_t str_num, BOOL frame_sync, AXIS_T axis, BOOL fin, int32_
 
 BOOL step_write_reg(unsigned i, double ts, int32_t N) {
 	if (i < MTR_NUM && N) {
-		unsigned T = (unsigned)round( abs(ts / N) );
+		double period = round( fabs(ts / (double)N) );
+
+		if (period > (double)UINT32_MAX)
+			period = UINT32_MAX;
+		else if (period <= 0)
+			period = 0;
+
+		uint32_t T = (uint32_t)period;
+
 		T = MAX(T, T_min);
 		T = MIN(T, T_max);
 

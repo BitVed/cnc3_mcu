@@ -43,11 +43,8 @@ void fpga_write_u64(uint16_t index, uint64_t data) { BANK1_U64[index] = data; }
 void fpga_write_s64(uint16_t index, int64_t data) { BANK1_S64[index] = data; }
 
 void fpga_write_u48(uint16_t index, uint64_t data) {
-	uint16_t* const p16 = (uint16_t*)&data;
-	uint32_t* const p32 = (uint32_t*)&data;
-
-	BANK1_U32[index<<1] = p32[0];
-	BANK1_U16[(index<<2) + 2] = p16[2];
+	BANK1_U32[index << 1] = (uint32_t)data;
+	BANK1_U16[(index << 2) + 2] = (uint16_t)(data >> 32);
 }
 
 // MOTORS
@@ -59,20 +56,11 @@ void fpga_step(uint8_t i, int N, unsigned T) {
 }
 
 int32_t fpga_getN(uint8_t i) {
-	uint32_t data;
-
-	if (i < MTR_NUM) {
-		data = fpga_read_u32((NT32>>2) + (i << 1));
-		return *(int32_t*)&data;
-	}
-	return 0;
+	return i < MTR_NUM ? fpga_read_s32((NT32 >> 2) + (i << 1)) : 0;
 }
 
 uint32_t fpga_getT(uint8_t i) {
-	if (i < MTR_NUM) {
-		return fpga_read_u32((NT32>>2) + 1 + (i << 1));
-	}
-	return 0;
+	return i < MTR_NUM ? fpga_read_u32((NT32>>2) + 1 + (i << 1)) : 0;
 }
 
 void fpga_setMotorDir(uint16_t dir) { fpga_write_u16(MOTOR_DIR>>1, dir); }

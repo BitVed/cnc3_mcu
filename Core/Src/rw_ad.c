@@ -1,9 +1,11 @@
+#include "rw_ad.h"
+
 #include <stdio.h>
+#include <string.h>
 
 #include "stm32h7xx_hal.h"
 
 #include "defines.h"
-#include "rw_ad.h"
 #include "aux_func.h"
 #include "prog_array.h"
 #include "cnc_task.h"
@@ -30,6 +32,26 @@ void burst_read_reset();
 
 static uint32_t test_reg = 0x12345678;
 static center_t center = {0};
+
+_Static_assert(sizeof(float) == sizeof(uint32_t), "Expected 32-bit float");
+
+static inline float u32_to_float(uint32_t data) {
+	float value;
+	memcpy(&value, &data, sizeof(value));
+	return value;
+}
+
+static inline uint32_t float_to_u32(float value) {
+	uint32_t data;
+	memcpy(&data, &value, sizeof(data));
+	return data;
+}
+
+_Static_assert(sizeof(motor_t) == 12, "Unexpected motor_t size");
+
+static inline uint32_t motor_word(const motor_t* const m, size_t index) {
+	return read_u32((const uint8_t*)m, sizeof(*m), index * sizeof(uint32_t));
+}
 
 void reset() {
 	cnc_reset();
@@ -71,7 +93,6 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 
 			const uint8_t* const bytes = (uint8_t*)&wrdata;
 			const int32_t* const p32 = (int32_t*)&wrdata;
-			const float* const pfloat = (float*)&wrdata;
 
 			if (addr32 < 0x200)
 				switch (addr32) {
@@ -120,14 +141,14 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 					case 0x23: gpo_setCurrentIndex(wrdata); break;
 					case 0x24: gpo_setPulseWidth(wrdata); break;
 					case 0x25: gpo_setPulseRatio(wrdata); break;
-					case 0x26: cnc_setSpeed(*pfloat); break;
-					case 0x27: cnc_setStep(*pfloat); break;
-					case 0x28: cnc_setScaleX(*pfloat); break;
-					case 0x29: cnc_setScaleY(*pfloat); break;
-					case 0x2A: cnc_setScaleU(*pfloat); break;
-					case 0x2B: cnc_setScaleV(*pfloat); break;
-					case 0x2C: cnc_setScaleEncX(*pfloat); break;
-					case 0x2D: cnc_setScaleEncY(*pfloat); break;
+					case 0x26: cnc_setSpeed( u32_to_float(wrdata) ); break;
+					case 0x27: cnc_setStep( u32_to_float(wrdata) ); break;
+					case 0x28: cnc_setScaleX( u32_to_float(wrdata) ); break;
+					case 0x29: cnc_setScaleY( u32_to_float(wrdata) ); break;
+					case 0x2A: cnc_setScaleU( u32_to_float(wrdata) ); break;
+					case 0x2B: cnc_setScaleV( u32_to_float(wrdata) ); break;
+					case 0x2C: cnc_setScaleEncX( u32_to_float(wrdata) ); break;
+					case 0x2D: cnc_setScaleEncY( u32_to_float(wrdata) ); break;
 					case 0x2E:
 						 if (wrdata & 1<<16) // mask
 							 enc_setEncMode(wrdata & 1); // data
@@ -153,10 +174,10 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 						acc_enable((wrdata & 1) != 0);
 						break;
 					case 0x34:
-						acc_setAcc(*pfloat);
+						acc_setAcc( u32_to_float(wrdata) );
 						break;
 					case 0x35:
-						acc_setDec(*pfloat);
+						acc_setDec( u32_to_float(wrdata) );
 						break;
 
 					case 0x38:
@@ -175,16 +196,16 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 						cnc_setRollbackAttempts(wrdata);
 						break;
 					case 0x3C:
-						cnc_setRollbackLength(*pfloat); // mm
+						cnc_setRollbackLength( u32_to_float(wrdata) ); // mm
 						break;
 					case 0x3D:
-						fb_setRollbackSpeed(*pfloat); // mm/min
+						fb_setRollbackSpeed( u32_to_float(wrdata) ); // mm/min
 						break;
 					case 0x3E:
-						cnc_setFbAcc(*pfloat * (1.0 / VNOM)); // um/sec2/V
+						cnc_setFbAcc(u32_to_float(wrdata) * (1.0 / VNOM)); // um/sec2/V
 						break;
 					case 0x3F:
-						cnc_setFbDec(*pfloat * (1.0 / VNOM));
+						cnc_setFbDec(u32_to_float(wrdata) * (1.0 / VNOM));
 						break;
 
 					case 0x40: cnc_setParam(0, *p32); break;
@@ -226,21 +247,21 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 						center.thld			= (uint16_t)(wrdata);
 						center.fine_share	= bytes[2] * 0.01;
 						break;
-					case 0x72: center.R			= *pfloat; break;
-					case 0x73: center.rollback	= *pfloat; break;
-					case 0x74: center.F			= mmm_to_mmclock(*pfloat); break;
-					case 0x75: center.F_fine	= mmm_to_mmclock(*pfloat); break;
-					case 0x76: center.angle[0]	= *pfloat; break;
-					case 0x77: center.angle[1]	= *pfloat; break;
+					case 0x72: center.R			=  u32_to_float(wrdata); break;
+					case 0x73: center.rollback	=  u32_to_float(wrdata) ; break;
+					case 0x74: center.F			= mmm_to_mmclock( u32_to_float(wrdata) ); break;
+					case 0x75: center.F_fine	= mmm_to_mmclock( u32_to_float(wrdata) ); break;
+					case 0x76: center.angle[0]	= u32_to_float(wrdata); break;
+					case 0x77: center.angle[1]	= u32_to_float(wrdata); break;
 					case 0x78:
-						center.angle[2]	= *pfloat;
+						center.angle[2]	= u32_to_float(wrdata);
 						cnc_centerReq(&center);
 						break;
 
-					case 0x80: uv_setL(*pfloat); break;
-					case 0x81: uv_setH(*pfloat); break;
-					case 0x82: uv_setT(*pfloat); break;
-					case 0x83: uv_setD(*pfloat); break;
+					case 0x80: uv_setL( u32_to_float(wrdata) ); break;
+					case 0x81: uv_setH( u32_to_float(wrdata) ); break;
+					case 0x82: uv_setT( u32_to_float(wrdata) ); break;
+					case 0x83: uv_setD( u32_to_float(wrdata) ); break;
 					case 0x84:
 						cnc_enableUV(wrdata & 1);
 						uv_enableD((wrdata & 2) && uv_valid());
@@ -304,14 +325,20 @@ void ad_writeBurst_irq(const size_t addr, size_t len, const uint8_t buf[], const
 		pa_writeBytes(addr & ~ADDR_MASK, len, buf, N, 5);
 }
 
-const char desc[64] = DESC;
-const uint32_t* const desc32 = (uint32_t*)desc;
+const union {
+	char str[64];
+	uint32_t u32[16];
+} desc = {DESC};
 
-const char __date__[16] = __DATE__; // Date of program compilation. Format: MMM DD YYYY. Size 12 bytes.
-const char __time__[16] = __TIME__; // Time of compilation. Format: HH:MM:SS. Size 9 bytes.
+const union {
+	char str[16];
+	uint32_t u32[4];
+} __date__ = {__DATE__}; // Date of program compilation. Format: MMM DD YYYY. Size 12 bytes.
 
-const uint32_t* const __date32__ = (uint32_t*)__date__;
-const uint32_t* const __time32__ = (uint32_t*)__time__;
+const union {
+	char str[16];
+	uint32_t u32[4];
+} __time__ = {__TIME__}; // Time of compilation. Format: HH:MM:SS. Size 9 bytes.
 
 /*
  * Function reads data and send them to USB
@@ -323,7 +350,7 @@ const uint32_t* const __time32__ = (uint32_t*)__time__;
 uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 	static uint32_t rddata;
 	static int32_t* const p32 = (int32_t*)&rddata;
-	static float* const pfloat = (float*)&rddata;
+//	static float* const pfloat = (float*)&rddata;
 
 	size_t pos = 5;
 
@@ -388,14 +415,14 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 					// TODO: add all other bits
 					case 0x20: rddata = (uint32_t)gpo_cncEnabled()<<7 | (uint32_t)sem_enabled()<<6; break;
 
-					case 0x26: *pfloat = cnc_speed(); break;
-					case 0x27: *pfloat = (float)cnc_step(); break;
-					case 0x28: *pfloat = (float)cnc_scaleX(); break;
-					case 0x29: *pfloat = (float)cnc_scaleY(); break;
-					case 0x2A: *pfloat = (float)cnc_scaleU(); break;
-					case 0x2B: *pfloat = (float)cnc_scaleV(); break;
-					case 0x2C: *pfloat = (float)cnc_scaleEncX(); break;
-					case 0x2D: *pfloat = (float)cnc_scaleEncY(); break;
+					case 0x26: rddata = float_to_u32( cnc_speed() ); break;
+					case 0x27: rddata = float_to_u32( (float)cnc_step() ); break;
+					case 0x28: rddata = float_to_u32( (float)cnc_scaleX() ); break;
+					case 0x29: rddata = float_to_u32( (float)cnc_scaleY() ); break;
+					case 0x2A: rddata = float_to_u32( (float)cnc_scaleU() ); break;
+					case 0x2B: rddata = float_to_u32( (float)cnc_scaleV() ); break;
+					case 0x2C: rddata = float_to_u32( (float)cnc_scaleEncX() ); break;
+					case 0x2D: rddata = float_to_u32( (float)cnc_scaleEncY() ); break;
 					case 0x2E: rddata = (uint32_t)enc_isEncMode()<<0; break;
 
 					// Settings
@@ -415,10 +442,10 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 						rddata = acc_enabled();
 						break;
 					case 0x34:
-						*pfloat = acc_getAcc();
+						rddata = float_to_u32( acc_getAcc() );
 						break;
 					case 0x35:
-						*pfloat = acc_getDec();
+						rddata = float_to_u32( acc_getDec() );
 						break;
 
 					case 0x38:
@@ -435,16 +462,16 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 						rddata = cnc_getRollbackAttempts();
 						break;
 					case 0x3C:
-						*pfloat = cnc_getRollbackLength(); // mm
+						rddata = float_to_u32( cnc_getRollbackLength() ); // mm
 						break;
 					case 0x3D:
-						*pfloat = fb_getRollbackSpeed(); // mm/min
+						rddata = float_to_u32( fb_getRollbackSpeed() ); // mm/min
 						break;
 					case 0x3E:
-						*pfloat = cnc_getFbAcc() * VNOM; // um/sec2/100V
+						rddata = float_to_u32( cnc_getFbAcc() * VNOM ); // um/sec2/100V
 						break;
 					case 0x3F:
-						*pfloat = cnc_getFbDec() * VNOM;
+						rddata = float_to_u32( cnc_getFbDec() * VNOM );
 						break;
 
 					case 0x40: *p32 = cnc_getParam(0); break;
@@ -486,51 +513,53 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 						rddata = ((uint32_t)fine_share)<<16 | (uint32_t)center.thld;
 					}
 						break;
-					case 0x72: *pfloat = center.R; break;
-					case 0x73: *pfloat = center.rollback; break;
-					case 0x74: *pfloat = mmclock_to_mmm(center.F); break;
-					case 0x75: *pfloat = mmclock_to_mmm(center.F_fine); break;
-					case 0x76: *pfloat = center.angle[0]; break;
-					case 0x77: *pfloat = center.angle[1]; break;
-					case 0x78: *pfloat = center.angle[2]; break;
+					case 0x72: rddata = float_to_u32( center.R ); break;
+					case 0x73: rddata = float_to_u32( center.rollback ); break;
+					case 0x74: rddata = float_to_u32( mmclock_to_mmm(center.F) ); break;
+					case 0x75: rddata = float_to_u32( mmclock_to_mmm(center.F_fine) ); break;
+					case 0x76: rddata = float_to_u32( center.angle[0] ); break;
+					case 0x77: rddata = float_to_u32( center.angle[1] ); break;
+					case 0x78: rddata = float_to_u32( center.angle[2] ); break;
 
-					case 0x7a: *pfloat = center_D(); break;
+					case 0x7a: rddata = float_to_u32( center_D() ); break;
 
-					case 0x80: *pfloat = uv_getL(); break;
-					case 0x81: *pfloat = uv_getH(); break;
-					case 0x82: *pfloat = uv_getT(); break;
-					case 0x83: *pfloat = uv_getD(); break;
+					case 0x80: rddata = float_to_u32( uv_getL() ); break;
+					case 0x81: rddata = float_to_u32( uv_getH() ); break;
+					case 0x82: rddata = float_to_u32( uv_getT() ); break;
+					case 0x83: rddata = float_to_u32( uv_getD() ); break;
 					case 0x84:
 						rddata = ((uint32_t)uv_D_tiltedEna() & 1)<<4 | ((uint32_t)uv_getDDir() & 1)<<3 | ((uint32_t)uv_getDAxis() & 1)<<2 | (uint32_t)uv_D_ena()<<1 | (uint32_t)uv_valid() << 0;
 						break;
 
-					case 0xE0: rddata = desc32[0]; break;
-					case 0xE1: rddata = desc32[1]; break;
-					case 0xE2: rddata = desc32[2]; break;
-					case 0xE3: rddata = desc32[3]; break;
-					case 0xE4: rddata = desc32[4]; break;
-					case 0xE5: rddata = desc32[5]; break;
-					case 0xE6: rddata = desc32[6]; break;
-					case 0xE7: rddata = desc32[7]; break;
-					case 0xE8: rddata = desc32[8]; break;
-					case 0xE9: rddata = desc32[9]; break;
-					case 0xEA: rddata = desc32[10]; break;
-					case 0xEB: rddata = desc32[11]; break;
-					case 0xEC: rddata = desc32[12]; break;
-					case 0xED: rddata = desc32[13]; break;
-					case 0xEE: rddata = desc32[14]; break;
-					case 0xEF: rddata = desc32[15]; break;
+					case 0xE0: rddata = desc.u32[0]; break;
+					case 0xE1: rddata = desc.u32[1]; break;
+					case 0xE2: rddata = desc.u32[2]; break;
+					case 0xE3: rddata = desc.u32[3]; break;
+					case 0xE4: rddata = desc.u32[4]; break;
+					case 0xE5: rddata = desc.u32[5]; break;
+					case 0xE6: rddata = desc.u32[6]; break;
+					case 0xE7: rddata = desc.u32[7]; break;
+					case 0xE8: rddata = desc.u32[8]; break;
+					case 0xE9: rddata = desc.u32[9]; break;
+					case 0xEA: rddata = desc.u32[10]; break;
+					case 0xEB: rddata = desc.u32[11]; break;
+					case 0xEC: rddata = desc.u32[12]; break;
+					case 0xED: rddata = desc.u32[13]; break;
+					case 0xEE: rddata = desc.u32[14]; break;
+					case 0xEF: rddata = desc.u32[15]; break;
 
-					case 0xF0: rddata = __date32__[0]; break;
-					case 0xF1: rddata = __date32__[1]; break;
-					case 0xF2: rddata = __date32__[2]; break;
-					case 0xF3: rddata = __date32__[3]; break;
-					case 0xF4: rddata = __time32__[0]; break;
-					case 0xF5: rddata = __time32__[1]; break;
-					case 0xF6: rddata = __time32__[2]; break;
-					case 0xF7: rddata = __time32__[3]; break;
+					case 0xF0: rddata = __date__.u32[0]; break;
+					case 0xF1: rddata = __date__.u32[1]; break;
+					case 0xF2: rddata = __date__.u32[2]; break;
+					case 0xF3: rddata = __date__.u32[3]; break;
+					case 0xF4: rddata = __time__.u32[0]; break;
+					case 0xF5: rddata = __time__.u32[1]; break;
+					case 0xF6: rddata = __time__.u32[2]; break;
+					case 0xF7: rddata = __time__.u32[3]; break;
 					case 0xF8: rddata = SystemCoreClock; break;
-					case 0xF9: rddata = VER_TYPE << 30 | FAC_VER << 24 | FAC_REV << 16 | VER << 8 | IS_STONE<<7 | REV; break;
+					case 0xF9: rddata = (uint32_t)VER_TYPE << 30	| (uint32_t)FAC_VER << 24	| (uint32_t)FAC_REV << 16 |
+										(uint32_t)VER << 8 | (uint32_t)IS_STONE<<7				| (uint32_t)REV;
+						break;
 					case 0xFA: rddata = (uint32_t)soft_wdt() << 1 | (uint32_t)hard_wdt(); break;
 
 					case 0xFF: rddata = test_reg; break;
@@ -547,22 +576,19 @@ uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
 					{
 						motor_t* const m = imit_fifo_q();
 						m->valid = !imit_fifo_empty();
-						const uint32_t* const ptr32 = (uint32_t*)m;
-						rddata = ptr32[0];
+						rddata = motor_word(m, 0);
 					}
 						break;
 					case 0x111:
 					{
 						const motor_t* const m = imit_fifo_q();
-						const uint32_t* const ptr32 = (const uint32_t*)m;
-						rddata = ptr32[1];
+						rddata = motor_word(m, 1);
 					}
 						break;
 					case 0x112:
 					{
 						const motor_t* const m = imit_fifo_q();
-						const uint32_t* const ptr32 = (const uint32_t*)m;
-						rddata = ptr32[2];
+						rddata = motor_word(m, 2);
 						imit_fifo_rdack();
 					}
 						break;
@@ -624,10 +650,9 @@ void ad_readFifo(uint32_t addr, size_t len) {
 			for (int i = 0; i < len32; i++, pos += sizeof(uint32_t)) {
 				motor_t* const m = imit_fifo_q();
 				m->valid = !imit_fifo_empty();
-				const uint32_t* const ptr32 = (uint32_t*)m;
 
 				if (cnt > 2) cnt = 0;
-				rddata = ptr32[cnt++];
+				rddata = motor_word(m, cnt++);
 
 				if (cnt == 3 && m->valid) imit_fifo_rdack();
 
