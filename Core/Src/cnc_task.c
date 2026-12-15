@@ -1134,8 +1134,8 @@ static void motor_sm() {
 				bool err_x, err_y, err_u, err_v;
 				int32_t nx = diff_s32(next.x, mtr_pt.x, &err_x);
 				int32_t ny = diff_s32(next.y, mtr_pt.y, &err_y);
-				int32_t nu = diff_s32(next.y, mtr_pt.y, &err_u);
-				int32_t nv = diff_s32(next.y, mtr_pt.y, &err_v);
+				int32_t nu = diff_s32(uv_next.x, mtr_uv_pt.x, &err_u);
+				int32_t nv = diff_s32(uv_next.y, mtr_uv_pt.y, &err_v);
 
 				if (valid[0] && (err_x || err_y)) {
 					state = ST_ERROR;
