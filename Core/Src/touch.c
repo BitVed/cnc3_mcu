@@ -17,14 +17,14 @@ typedef enum {ST_IDLE, ST_FWD, ST_FWD_FINE0, ST_FWD_FINE1, ST_RB, ST_WAIT} touch
 static touch_state_t state, state_old;
 
 struct {
-	BOOL valid;
+	bool valid;
 	point_t pt;
 } touch_res;
 
 point_t touch_result() { return touch_res.pt; }
 int32_t touch_res_x() { return touch_res.pt.x; }
 int32_t touch_res_y() { return touch_res.pt.y; }
-BOOL touch_valid() { return touch_res.valid; }
+bool touch_valid() { return touch_res.valid; }
 
 typedef struct {
 	uint8_t touches;
@@ -74,7 +74,7 @@ int touch_next(float* const T) {
 
 	case ST_IDLE:
 		if (task.touches) {
-			touch_res.valid = FALSE;
+			touch_res.valid = false;
 			touch_res.pt.x = touch_res.pt.y = 0;
 
 			k = 1.0 - task.fine_share;
@@ -192,7 +192,7 @@ int touch_next(float* const T) {
 		else {
 			touch_res.pt.x /= task.touches;
 			touch_res.pt.y /= task.touches;
-			touch_res.valid = TRUE;
+			touch_res.valid = true;
 
 			PRINT("Touch %d %d\n", (int)touch_res.pt.x, (int)touch_res.pt.y);
 

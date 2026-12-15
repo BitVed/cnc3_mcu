@@ -33,8 +33,8 @@ typedef struct {
 
 typedef enum { ARC_Q1, ARC_Q2, ARC_Q3, ARC_Q4 } ARC_QUARTER_T;
 
-void arc_initCenter(arc_t* const arc, const fpoint_t* const A, const fpoint_t* const B, const fpoint_t* const C, BOOL ccw, double step, const scale_t* const scale);
-void arc_initRadius(arc_t* const arc, const fpoint_t* const A, const fpoint_t* const B, double R, BOOL ccw, double step, const scale_t* const scale);
+void arc_initCenter(arc_t* const arc, const fpoint_t* const A, const fpoint_t* const B, const fpoint_t* const C, bool ccw, double step, const scale_t* const scale);
+void arc_initRadius(arc_t* const arc, const fpoint_t* const A, const fpoint_t* const B, double R, bool ccw, double step, const scale_t* const scale);
 
 double arc_length(const arc_t* const arc);
 void arc_setStepRatio(arc_t* const arc, double base_length);
@@ -43,10 +43,10 @@ void polar(const fpoint_t* const C, const fpoint_t* const A, double* const R, do
 double angle(const fpoint_t* const pC, const fpoint_t* const pA, const scale_t* const scale);
 
 double range360(double value);
-double deltaRadian(double a, double b, BOOL ccw);
+double deltaRadian(double a, double b, bool ccw);
 
-fpoint_t arc_getPoint(const arc_t* const arc, size_t step_id, BOOL* const is_last, BOOL* const valid);
-size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_t* const scale, BOOL* const is_last);
+fpoint_t arc_getPoint(const arc_t* const arc, size_t step_id, bool* const is_last, bool* const valid);
+size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_t* const scale, bool* const is_last, bool* const error);
 
 double arc_y(const arc_t* const arc, const double x);
 double arc_x(const arc_t* const larc, const double y);
@@ -62,9 +62,9 @@ void garc_clear(garc_t* const garc);
 void arc_clear(arc_t* const arc);
 void arc_clearFlags(arc_t* const arc);
 
-BOOL arc_empty(const arc_t* const arc);
-BOOL arc_isCycle(const arc_t* const arc);
-BOOL arc_isLast(const arc_t* const arc, const fpoint_t* const pt);
+bool arc_empty(const arc_t* const arc);
+bool arc_isCycle(const arc_t* const arc);
+bool arc_isLast(const arc_t* const arc, const fpoint_t* const pt);
 
 void garc_print(const garc_t* const garc);
 void arc_print(const arc_t* const arc);

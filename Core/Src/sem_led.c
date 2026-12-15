@@ -3,16 +3,16 @@
 #include "cnc_task.h"
 
 static uint8_t sem; // semaphore state
-static BOOL sem_ena; // semaphore enable
+static bool sem_ena; // semaphore enable
 
 // Reset semaphore
-void sem_reset() { sem = 0; sem_ena = FALSE; }
+void sem_reset() { sem = 0; sem_ena = false; }
 
 // Get semaphore state from FPGA
 SEM_COLOR_ENU sem_get() { return fpga_readSemReg() & SEM_MSK; }
 
 // Get semaphore enabled from FPGA
-BOOL sem_enabled() { return (fpga_readSemReg() & SEM_ENA_MSK) != 0; }
+bool sem_enabled() { return (fpga_readSemReg() & SEM_ENA_MSK) != 0; }
 
 // Set semaphore state
 void sem_set(SEM_COLOR_ENU value) {
@@ -21,7 +21,7 @@ void sem_set(SEM_COLOR_ENU value) {
 }
 
 // Enable semaphore
-void sem_enable(BOOL value) {
+void sem_enable(bool value) {
 	sem_ena = value;
 	fpga_writeSemReg((uint16_t)sem_ena<<SEM_ENA_BIT | sem);
 }

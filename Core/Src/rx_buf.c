@@ -35,7 +35,7 @@ size_t rx_fifo_add(const uint8_t* restrict const Buf, const size_t Len) {
 		return Len;
 	}
 	else {
-		rx_fifo.overflow = TRUE;
+		rx_fifo.overflow = true;
 		return 0;
 	}
 }
@@ -55,14 +55,14 @@ size_t rx_fifo_size() {
 		return sizeof(rx_fifo.buf) - rx_fifo.rdaddr + wraddr;
 }
 
-BOOL rx_fifo_empty() { return rx_fifo_size() == 0; }
-BOOL rx_fifo_full() { return rx_fifo_size() >= sizeof(rx_fifo.buf) - 1; }
+bool rx_fifo_empty() { return rx_fifo_size() == 0; }
+bool rx_fifo_full() { return rx_fifo_size() >= sizeof(rx_fifo.buf) - 1; }
 
 size_t rx_fifo_remain() {
 	size_t size = rx_fifo_size();
 	return size < sizeof(rx_fifo.buf) - 1 ? sizeof(rx_fifo.buf) - 1 - size : 0;
 }
-BOOL rx_fifo_enough(size_t len) { return len <= rx_fifo_remain(); }
+bool rx_fifo_enough(size_t len) { return len <= rx_fifo_remain(); }
 
 uint8_t rx_fifo_get(size_t i) {
 	if (i < sizeof(rx_fifo.buf)) {
@@ -76,7 +76,7 @@ uint8_t rx_fifo_get(size_t i) {
 	return 0;
 }
 
-BOOL rx_fifo_overflow() { return rx_fifo.overflow; }
+bool rx_fifo_overflow() { return rx_fifo.overflow; }
 
 size_t rx_fifo_rdack(size_t len) {
 	if (len <= rx_fifo_size()) {
@@ -134,7 +134,7 @@ size_t rx_buf_move(size_t len) {
 }
 
 size_t rx_buf_size() { return rx_buf.size; }
-BOOL rx_buf_empty() { return !rx_buf.size; }
+bool rx_buf_empty() { return !rx_buf.size; }
 uint8_t rx_buf_get(size_t i) { return i < sizeof(rx_buf.array) ? rx_buf.array[i] : 0; }
 void rx_buf_rdack() { rx_buf.size = 0; }
 
@@ -146,7 +146,7 @@ void rx_fifo_tb() {
 //	static uint8_t buf[64];
 	static uint8_t buf[6];
 	const int len = sizeof(buf);
-	BOOL OK;
+	bool OK;
 
 	PRINT("RX FIFO test\n");
 

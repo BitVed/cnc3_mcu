@@ -6,8 +6,8 @@ static struct {
 	motor_t buf[IMIT_BUF_SIZE];
 } fifo;
 
-BOOL imit_fifo_full() { return fifo.count == IMIT_BUF_SIZE; }
-BOOL imit_fifo_empty() { return fifo.count == 0; }
+bool imit_fifo_full() { return fifo.count == IMIT_BUF_SIZE; }
+bool imit_fifo_empty() { return fifo.count == 0; }
 
 int imit_fifo_count() { return fifo.count; }
 int imit_fifo_free() { return IMIT_BUF_SIZE - fifo.count; }
@@ -48,10 +48,10 @@ int imit_fifo_rdack() {
 	return -1;
 }
 
-extern volatile BOOL imit_ena;
+extern volatile bool imit_ena;
 
 void imit_fifo_clear() {
-	imit_ena = FALSE;
+	imit_ena = false;
 	memset(&fifo, 0, sizeof(fifo));
 }
 

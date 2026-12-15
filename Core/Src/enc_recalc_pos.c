@@ -21,7 +21,7 @@
 #include "encoder.h"
 #include "cnc_param.h"
 
-BOOL enc_mode = FALSE; // TRUE - encoder mode is enabled
+bool enc_mode = false; // true - encoder mode is enabled
 
 union {
 	uint8_t data;
@@ -42,23 +42,27 @@ void enc_clearEncModeRegs() {
 }
 
 void enc_resetEncMode() {
-	enc_mode = FALSE;
+	enc_mode = false;
 	enc_clearEncModeRegs();
 }
 
-void enc_setEncMode(BOOL ena) {
+void enc_setEncMode(bool ena) {
 	if ( cnc_isIdle() ) {
 		enc_mode = ena;
 		enc_clearEncModeRegs();
 	}
 }
 
-BOOL enc_isEncMode() { return enc_mode; }
+bool enc_isEncMode() { return enc_mode; }
 
 /*
  * return - corrected step_id
  */
-size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt, const line_t* const p_line, const arc_t* const p_arc, size_t step_id, BOOL* const is_last) {
+size_t enc_recalc_pos(
+		point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
+		const line_t* const p_line, const arc_t* const p_arc, size_t step_id,
+		bool* const is_last, bool* const error
+) {
 	static uint8_t enc_flags;
 	static int32_t pos_x, pos_x_enc, pos_y, pos_y_enc, enc_x, enc_y;
 	static int32_t d_enc_x, d_enc_y, d_pos_x_enc, d_pos_y_enc, dx, dy;
@@ -68,13 +72,16 @@ size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
 	// An encoder has a new value - recalculate step_id
 	if (enc_flags != 0) {
 		fpga_globalSnapshot();
+
 		pos_x = fpga_getPosX();
 		pos_x_enc = fpga_getPosXEnc(); // get a position when the encoder triggered
-		dx = pos_x - pos_x_enc; // Should be 0 for a slow stepper motor
 
 		pos_y = fpga_getPosY();
 		pos_y_enc = fpga_getPosYEnc();
-		dy = pos_y - pos_y_enc;
+
+		bool error_x = false, error_y = false;
+		dx = diff_s32(pos_x, pos_x_enc, &error_x); // Should be 0 for a slow stepper motor
+		dy = diff_s32(pos_y, pos_y_enc, &error_y);
 
 		enc_x = enc_getX();
 		enc_y = enc_getY();
@@ -88,11 +95,11 @@ size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
 		PRINT("ID %d Mtr (%d %d) Enc (%d %d) EncReg (%d %d) xyEnc (%d %d)\n",\
 				(int)step_id, (int)p_mtr_pt->x, (int)p_mtr_pt->y, (int)enc_x, (int)enc_y, (int)enc_reg[0], (int)enc_reg[1], (int)pos_x_enc, (int)pos_y_enc);
 
-//		BOOL cond_x = !enc_reg_valid.flag.x || ((d_enc_x && d_pos_x_enc) || abs(d_enc_x) > 1); // There were encoder and steps
-//		BOOL cond_y = !enc_reg_valid.flag.y || ((d_enc_y && d_pos_y_enc) || abs(d_enc_y) > 1); // ??
+//		bool cond_x = !enc_reg_valid.flag.x || ((d_enc_x && d_pos_x_enc) || abs(d_enc_x) > 1); // There were encoder and steps
+//		bool cond_y = !enc_reg_valid.flag.y || ((d_enc_y && d_pos_y_enc) || abs(d_enc_y) > 1); // ??
 
-		BOOL cond_x = (d_enc_x && d_pos_x_enc) || abs(d_enc_x) > 1; // There were encoder and steps
-		BOOL cond_y = (d_enc_y && d_pos_y_enc) || abs(d_enc_y) > 1;
+		bool cond_x = (d_enc_x && d_pos_x_enc) || abs(d_enc_x) > 1; // There were encoder and steps
+		bool cond_y = (d_enc_y && d_pos_y_enc) || abs(d_enc_y) > 1;
 
 		if (cond_x || cond_y) {
 			static fpoint_t mtr_mm, xy_mm;
@@ -119,12 +126,12 @@ size_t enc_recalc_pos(point_t* const p_mtr_pt, const point_t* const p_mtr_uv_pt,
 			}
 
 			if (p_line->valid) {
-				step_id = line_getPos(p_line, &xy_mm, is_last);
+				step_id = line_getPos(p_line, &xy_mm, is_last, error);
 			} else if (p_arc->flag.valid) {
-				step_id = arc_getPos(p_arc, &xy_mm, cnc_scaleXY(), is_last);
+				step_id = arc_getPos(p_arc, &xy_mm, cnc_scaleXY(), is_last, error);
 			}
 
-			PRINT("New (%d %d) ID %d\n", (int)p_mtr_pt->x, (int)p_mtr_pt->y, (int)step_id);
+			PRINT("New (%d %d) ID %u (%u) \n", (int)p_mtr_pt->x, (int)p_mtr_pt->y, (unsigned)step_id, (unsigned)error);
 		}
 
 		if (enc_flags & 1) {

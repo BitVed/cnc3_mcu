@@ -12,7 +12,7 @@
 static const arc_flags_t ARC_EMPTY_FLAGS = {0, 0, 0, 0, 0, 0, 0, 1};
 
 // all in mm
-void arc_initCenter(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t* const pB, const fpoint_t* const pC, BOOL ccw, double step, const scale_t* const pScale) {
+void arc_initCenter(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t* const pB, const fpoint_t* const pC, bool ccw, double step, const scale_t* const pScale) {
 	pArc->flag = ARC_EMPTY_FLAGS;
 	pArc->flag.valid = 1;
 	pArc->flag.ccw = ccw;
@@ -88,7 +88,7 @@ void arc_initCenter(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t*
     }
 }
 
-void arc_initRadius(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t* const pB, double R, BOOL ccw, double step, const scale_t* const pScale) {
+void arc_initRadius(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t* const pB, double R, bool ccw, double step, const scale_t* const pScale) {
 	pArc->flag = ARC_EMPTY_FLAGS;
 	pArc->flag.valid = 1;
 	pArc->flag.ccw = ccw;
@@ -96,7 +96,7 @@ void arc_initRadius(arc_t* const pArc, const fpoint_t* const pA, const fpoint_t*
 	pArc->A = *pA;
 	pArc->B = *pB;
 
-    BOOL biggest = R < 0;
+    bool biggest = R < 0;
     R = fabs(R);
 
 	if (step < STEP_MIN)
@@ -226,7 +226,7 @@ double range360(double value) {
     return value;
 }
 
-double deltaRadian(double a, double b, BOOL ccw) {
+double deltaRadian(double a, double b, bool ccw) {
 	double d;
 //	a = range360(a);
 //	b = range360(b);
@@ -308,7 +308,7 @@ fpoint_t arc_getTarget(const arc_t* const arc, const fpoint_t* const pt, ARC_QUA
 	qB = arc_getQuater(arc, &arc->B);
 
 	if (q == qB) {
-		BOOL last = arc_isLast(arc, pt);
+		bool last = arc_isLast(arc, pt);
 
 		if (last) {
 			T.x = arc->B.x;
@@ -367,20 +367,20 @@ fpoint_t arc_getTarget(const arc_t* const arc, const fpoint_t* const pt, ARC_QUA
 	return T;
 }
 
-fpoint_t arc_getPoint(const arc_t* const arc, size_t step_id, BOOL* const is_last, BOOL* const valid) {
+fpoint_t arc_getPoint(const arc_t* const arc, size_t step_id, bool* const is_last, bool* const valid) {
 	if (!arc->flag.valid) { // error
 		fpoint_t res = {0, 0};
-		*is_last = TRUE;
-		*valid = FALSE;
+		*is_last = true;
+		*valid = false;
 		return res;
 	}
 
 	double delta_phi = step_id * arc->step_rad;
-	*valid = TRUE;
+	*valid = true;
 
 	if (delta_phi >= fabs(arc->delta) || arc->flag.empty) {
 		fpoint_t res = {arc->B.x, arc->B.y};
-		*is_last = TRUE;
+		*is_last = true;
 		return res;
 	}
 
@@ -391,37 +391,50 @@ fpoint_t arc_getPoint(const arc_t* const arc, size_t step_id, BOOL* const is_las
 
 	phi = range360(phi);
 	fpoint_t res = {arc->R * cos(phi) + arc->C.x, arc->R * sin(phi) + arc->C.y};
-	*is_last = FALSE;
+	*is_last = false;
 
 	return res;
 }
 
-size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_t* const scale, BOOL* const is_last) {
-	double R, phi;
-	size_t index, index_max;
+size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_t* const scale, bool* const is_last, bool* const error) {
+	if (error) *error = false;
+
+	if (!arc || !pt || !scale || !is_last) {
+		if (error) *error = true;
+		*is_last = true;
+		return 0;
+	}
 
 	// TODO: add more checks
 	if (!arc->flag.valid || arc->flag.empty || arc->step_rad <= 0.0) {
-	    *is_last = TRUE;
+	    *is_last = true;
 	    return 0;
 	}
 
+	double R, phi;
 	polar(&arc->C, pt, &R, &phi, scale);
 
-	double delta_phi = deltaRadian(arc->alpha, phi, arc->flag.ccw);
+	const double delta_phi = deltaRadian(arc->alpha, phi, arc->flag.ccw);
 
-	double k = 1.0 / arc->step_rad;
+	const double k = 1.0 / arc->step_rad;
 
-	index_max = (size_t)round(arc->delta * k);
+	const double index_max = round(arc->delta * k);
 
+	double index;
 	if (delta_phi > arc->delta)
 		index = index_max;
 	else
-		index = (size_t)round(delta_phi * k); // ?? floor
+		index = round(delta_phi * k); // ?? floor
 
-	*is_last = index >= index_max;
+	if (!isfinite(index) || index < 0.0 || index > (double)SIZE_MAX || !isfinite(index_max) || index_max < 0.0 || index_max > (double)SIZE_MAX) {
+		if (error) *error = true;
+		*is_last = true;
+		return 0;
+	}
 
-	return index;
+	const size_t index_u = (size_t)index;
+	*is_last = index_u >= (size_t)index_max;
+	return index_u;
 }
 
 // for first step use main dir
@@ -547,15 +560,15 @@ void arc_clearFlags(arc_t* const arc) {
 	arc->flag = ARC_EMPTY_FLAGS;
 }
 
-BOOL arc_empty(const arc_t* const arc) {
+bool arc_empty(const arc_t* const arc) {
 	return !arc->flag.valid || arc->flag.empty;
 }
 
-BOOL arc_isCycle(const arc_t* const arc) {
+bool arc_isCycle(const arc_t* const arc) {
 	return arc->A.x == arc->B.x && arc->A.y == arc->B.y;
 }
 
-BOOL arc_isLast(const arc_t* const arc, const fpoint_t* const pt) {
+bool arc_isLast(const arc_t* const arc, const fpoint_t* const pt) {
 	return pt->x == arc->B.x && pt->y == arc->B.y;
 }
 

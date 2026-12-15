@@ -5,15 +5,15 @@
 #include "cnc_task.h"
 
 static uint32_t tic, toc, cnt;
-static BOOL wdt, enable;
-static BOOL m_hard_wdt;
+static bool wdt, enable;
+static bool m_hard_wdt;
 
 void soft_wdt_reset() {
 	tic = toc = cnt = 0;
-	wdt = enable = m_hard_wdt = FALSE;
+	wdt = enable = m_hard_wdt = false;
 }
 
-BOOL soft_wdt() { return wdt; }
+bool soft_wdt() { return wdt; }
 
 void soft_wdt_task() {
 	if (enable) {
@@ -24,7 +24,7 @@ void soft_wdt_task() {
 
 			if (cnc_run() && !wdt && cnt) {
 				cnc_onLoseConnection();
-				wdt = TRUE;
+				wdt = true;
 				PRINT("sWDT");
 			}
 
@@ -33,17 +33,17 @@ void soft_wdt_task() {
 	}
 	else {
 		cnt = 0;
-		wdt = FALSE;
+		wdt = false;
 	}
 }
 
 void soft_wdt_clear() {
 	tic = HAL_GetTick();
 	cnt = 0;
-	wdt = FALSE;
+	wdt = false;
 }
 
-void soft_wdt_enable(BOOL value) {
+void soft_wdt_enable(bool value) {
 	if (value && enable) // already enabled
 		return;
 
@@ -51,9 +51,9 @@ void soft_wdt_enable(BOOL value) {
 	enable = value;
 }
 
-BOOL soft_wdt_isEnabled() { return enable; }
+bool soft_wdt_isEnabled() { return enable; }
 
-BOOL hard_wdt() {
+bool hard_wdt() {
 	return m_hard_wdt;
 }
 

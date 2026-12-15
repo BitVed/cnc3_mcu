@@ -4,8 +4,8 @@
 #include "my_types.h"
 
 void ctrl_startButtonClick();
-BOOL ctrl_startButtonClicked();
+bool ctrl_startButtonClicked();
 
-BOOL alt_bp_btn_clicked();
+bool alt_bp_btn_clicked();
 
 #endif /* INC_CONTROLS_H_ */

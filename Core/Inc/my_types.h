@@ -1,14 +1,13 @@
 #ifndef SRC_MY_TYPES_H_
 #define SRC_MY_TYPES_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
 #include "defines.h"
 
 #define DWORDS(BYTES) (BYTES > (BYTES / 4) * 4 ? BYTES / 4 + 1 : BYTES / 4)
-
-typedef enum {FALSE, TRUE} BOOL;
 
 // CNC
 typedef enum {AXIS_X, AXIS_Y, AXIS_U, AXIS_V, MOTORS} AXIS_T;

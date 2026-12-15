@@ -18,14 +18,16 @@ void printBytes(const uint8_t buf[], int N, int start_index, int len) {
         PRINT("\n");
 }
 
-bool diff_s32(int32_t a, int32_t b, int32_t* const result) {
+int32_t diff_s32(int32_t a, int32_t b, bool* const error) {
 	int64_t diff = (int64_t)a - (int64_t)b;
 
-	if (diff < -INT32_MAX || diff > INT32_MAX)
-		return false;
+	if (diff < -INT32_MAX || diff > INT32_MAX) {
+		if (error) *error = true;
+		return 0;
+	}
 
-	*result = (int32_t)diff;
-	return true;
+	if (error) *error = false;
+	return (int32_t)diff;
 }
 
 uint8_t read_u8(const uint8_t buf[], const size_t N, size_t* const pos) {
@@ -265,17 +267,17 @@ void fswap(double* const pa, double* const pb) {
 	*pb = c;
 }
 
-BOOL point_cmp(const point_t* const A, const point_t* const B) {
+bool point_cmp(const point_t* const A, const point_t* const B) {
 	return A->x == B->x && A->y == B->y;
 }
 
-BOOL fpoint_cmp(const fpoint_t* const A, const fpoint_t* const B, const scale_t* const scale) {
+bool fpoint_cmp(const fpoint_t* const A, const fpoint_t* const B, const scale_t* const scale) {
 	point_t a = fpoint_mm_to_steps(A, scale);
 	point_t b = fpoint_mm_to_steps(B, scale);
 	return point_cmp(&a, &b);
 }
 
-BOOL ifpoint_cmp(const point_t* const iA, const fpoint_t* const fB, const scale_t* const scale) {
+bool ifpoint_cmp(const point_t* const iA, const fpoint_t* const fB, const scale_t* const scale) {
 	point_t iB = fpoint_mm_to_steps(fB, scale);
 	return point_cmp(iA, &iB);
 }
@@ -300,8 +302,8 @@ double length_fpoint(const fpoint_t* const A, const fpoint_t* const B) {
 	return sqrt(dx * dx + dy * dy);
 }
 
-BOOL sign(int value) { return value < 0; }
-BOOL fsign(double value) { return value < 0; }
+bool sign(int value) { return value < 0; }
+bool fsign(double value) { return value < 0; }
 
 double rad2degree(double value) { return 180 * value / M_PI; }
 
@@ -346,7 +348,7 @@ void mm_print(double x) {
 //		PRINTF("NULL");
 //}
 
-//BOOL angle_cmp2(fpoint_t* const C, point_t* const base, point_t* const pt) {
+//bool angle_cmp2(fpoint_t* const C, point_t* const base, point_t* const pt) {
 //	double base_x = (double)base->x - C->x;
 //	double base_y = (double)base->y - C->y;
 //	double pt_x = (double)pt->x - C->x;

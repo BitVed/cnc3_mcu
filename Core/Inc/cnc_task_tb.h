@@ -4,7 +4,7 @@
 #include "my_types.h"
 
 void cnc_task_tb();
-BOOL cnc_test_rev();
+bool cnc_test_rev();
 int32_t ms_to_tick(double value);
 void cnc_test_direct();
 void cnc_direct_test_task();

@@ -20,9 +20,9 @@ void alarm_reset() {
 	state = ST_ALM_NORMAL;
 }
 
-BOOL alarm_isAlarm()	{ return state != ST_ALM_NORMAL && state != ST_ALM_DRUM; }
-BOOL alarm_isIdle()		{ return state == ST_ALM_NORMAL; }
-BOOL alarm_drumPermit()	{ return state == ST_ALM_NORMAL || state == ST_ALM_DRUM; }
+bool alarm_isAlarm()	{ return state != ST_ALM_NORMAL && state != ST_ALM_DRUM; }
+bool alarm_isIdle()		{ return state == ST_ALM_NORMAL; }
+bool alarm_drumPermit()	{ return state == ST_ALM_NORMAL || state == ST_ALM_DRUM; }
 
 void alarm_onFailure() {
 	state = ST_ALM_POWER;
@@ -133,7 +133,7 @@ void alarm_sm(uint16_t limsw_flags) {
 		case ST_ALM_NORMAL:
 			if (limsw_flags & (LIM_FWD_MSK | LIM_REV_MSK)) { // only drum
 				drum_state_t drum_state = gpo_getDrumState();
-				BOOL drum_ena = gpo_getDrumEnable();
+				bool drum_ena = gpo_getDrumEnable();
 
 				gpo_store();
 				gpo_readControls();
@@ -144,7 +144,7 @@ void alarm_sm(uint16_t limsw_flags) {
 						(drum_state == DRUM_REV && (limsw_flags & LIM_FWD_MSK))
 				) {
 					cnc_stopReq();
-					gpo_setPumpEnable(FALSE);
+					gpo_setPumpEnable(false);
 
 					gpo_setDrumState(DRUM_DIS);
 					gpo_apply();
@@ -205,7 +205,7 @@ void alarm_sm(uint16_t limsw_flags) {
 			}
 			else if ( (limsw_flags & (LIM_FWD_MSK | LIM_REV_MSK)) == (LIM_FWD_MSK | LIM_REV_MSK) ) { // error - both limit switches
 				cnc_stopReq();
-				gpo_setPumpEnable(FALSE);
+				gpo_setPumpEnable(false);
 
 				gpo_setDrumState(DRUM_DIS);
 				gpo_apply();
@@ -220,7 +220,7 @@ void alarm_sm(uint16_t limsw_flags) {
 						(drum_state == DRUM_REV && (limsw_flags & LIM_REV_MSK))
 				) { // incorrect behavior
 					cnc_stopReq();
-					gpo_setPumpEnable(FALSE);
+					gpo_setPumpEnable(false);
 
 					gpo_setDrumState(DRUM_DIS);
 					gpo_apply();

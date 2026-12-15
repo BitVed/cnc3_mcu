@@ -10,22 +10,22 @@
  * The task works with the MCU pins that according to the pult's buttons (keys) and LEDs
  */
 
-static BOOL init; // pult initialized
+static bool init; // pult initialized
 static int init_cnt; // counter for printing debug information
 
-key_counter_t key_cnt[KEY_NUM] = {{KEY_CNT_MAX, TRUE}}; // key filter
+key_counter_t key_cnt[KEY_NUM] = {{KEY_CNT_MAX, true}}; // key filter
 static keys_t keys, keys_flt, clicked; // key state
 
-BOOL cnc_isInit();
+bool cnc_isInit();
 
 // Reset key task data
 void key_task_reset() {
-	init = FALSE;
+	init = false;
 	init_cnt = 0;
 
 	for (int i = 0; i < KEY_NUM; i++) {
 		key_cnt[i].cnt = KEY_CNT_MAX;
-		key_cnt[i].state = TRUE; // if always 1 it's not key clicked
+		key_cnt[i].state = true; // if always 1 it's not key clicked
 	}
 
 	keys.data = 0;
@@ -34,7 +34,7 @@ void key_task_reset() {
 }
 
 // Pult is ready to work
-BOOL key_isInit() { return init; }
+bool key_isInit() { return init; }
 
 // Function reads keys' state
 static keys_t getKeys() {
@@ -51,23 +51,23 @@ static keys_t getKeys() {
  *	cnt - external counter
  */
 // return: clicked
-static BOOL key_counter(BOOL sig, key_counter_t* const cnt) {
+static bool key_counter(bool sig, key_counter_t* const cnt) {
 	if (sig) {
 		if (cnt->cnt < KEY_CNT_MAX) // filter only for 2 values
 			cnt->cnt++;
-		else if (cnt->state == FALSE) {
-			cnt->state = TRUE;
-			return TRUE;
+		else if (cnt->state == false) {
+			cnt->state = true;
+			return true;
 		}
 	}
 	else {
 		if (cnt->cnt > 0)
 			cnt->cnt--;
 		else
-			cnt->state = FALSE;
+			cnt->state = false;
 	}
 
-	return FALSE;
+	return false;
 }
 
 /*
@@ -104,8 +104,8 @@ keys_t getKeysClicked() {
 		if (keys_flt.key.inc ^ keys_flt.key.dec) {
 			if (vel_cnt >= KEY_VEL_SPEED) {
 				vel_cnt = 0;
-				key_cnt[0].state = FALSE;
-				key_cnt[1].state = FALSE;
+				key_cnt[0].state = false;
+				key_cnt[1].state = false;
 			}
 			else
 				vel_cnt++;
@@ -182,7 +182,7 @@ void key_task() {
 			keys_t clicked = getKeysClicked();
 
 			if (!keys_flt.data && !clicked.data) { // keys aren't pressed
-				init = TRUE;
+				init = true;
 				gpo_setDrumVel(1); // minimal drum velocity
 				gpo_apply(); // filters ready, init regs
 				PRINT("Key init\n");

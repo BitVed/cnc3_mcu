@@ -14,7 +14,7 @@
 //#define RB_TEST (0)
 
 typedef struct {
-	BOOL valid;
+	bool valid;
 	double value;
 } double_valid_t;
 
@@ -63,8 +63,8 @@ void cnc_resetSpeed();
 
 void cnc_clearDirectParam(cnc_param_t* const par);
 
-void cnc_enableUV(BOOL value);
-BOOL cnc_uvEnabled();
+void cnc_enableUV(bool value);
+bool cnc_uvEnabled();
 
 void cnc_setParam(size_t index, int32_t value);
 int32_t cnc_getParam(size_t index);
@@ -78,11 +78,11 @@ void cnc_centerReq(const center_t* const pcenter);
 void cnc_goto(uint32_t str_num);
 
 void cnc_task();
-BOOL cnc_isNormal();
+bool cnc_isNormal();
 
 int cnc_getState();
-BOOL cnc_isIdle();
-BOOL cnc_isIdleStop();
+bool cnc_isIdle();
+bool cnc_isIdleStop();
 int cnc_getStringNum();
 
 void cnc_runReq();
@@ -91,10 +91,10 @@ void cnc_cancelReq();
 
 void cnc_revReq();
 
-BOOL cnc_run();
-BOOL cnc_stop();
-BOOL cnc_pause();
-BOOL cnc_error();
+bool cnc_run();
+bool cnc_stop();
+bool cnc_pause();
+bool cnc_error();
 
 float cnc_getT();
 float cnc_getCurrentT();
@@ -109,27 +109,27 @@ uint8_t cnc_getRollbackAttempt();
 uint8_t cnc_getRollbackAttempts();
 
 void cnc_applyMCmd();
-BOOL cnc_setMCmd(const gcmd_t* const cmd);
+bool cnc_setMCmd(const gcmd_t* const cmd);
 void cnc_turnOff();
 void cnc_turnOn();
 
 void cnc_reset();
 void cnc_state_reset();				  
-BOOL cnc_isInit();
+bool cnc_isInit();
 
-BOOL cnc_isRollback();
-BOOL cnc_isReverse();
+bool cnc_isRollback();
+bool cnc_isReverse();
 
 void cnc_gotoPos(const cnc_context_t* const ctx);
 
 void cnc_printState();
 
-BOOL cnc_fault();
+bool cnc_fault();
 
 void cnc_onLoseConnection();
 
 void cnc_onFailure();
-BOOL cnc_isDirectState();
+bool cnc_isDirectState();
 void cnc_exit();
 void cnc_onAlarm();
 

@@ -73,26 +73,26 @@ void fpga_getMotorDirSwap(uint8_t* const dir, uint8_t* const swap) {
 	if (swap) *swap = (uint8_t)(data>>8);
 }
 
-void fpga_setMotorOE(BOOL oe) { fpga_write_u16(MOTOR_OE>>1, oe ? 1 : 0); }
-BOOL fpga_getMotorOE() { return fpga_read_u16(MOTOR_OE>>1) == 1; }
+void fpga_setMotorOE(bool oe) { fpga_write_u16(MOTOR_OE>>1, oe ? 1 : 0); }
+bool fpga_getMotorOE() { return fpga_read_u16(MOTOR_OE>>1) == 1; }
 
 uint16_t fpga_getRun() { return fpga_read_u16(MTR_WRREQ>>1); }
-BOOL fpga_getStop() { return fpga_getRun() == 0; }
+bool fpga_getStop() { return fpga_getRun() == 0; }
 
 uint8_t fpga_getWrreq() {
 	uint16_t run = fpga_getRun();
 //#ifdef DEBUG
 //	uint16_t thld = fpga_getThld();
-//	BOOL adc_ena = fpga_getAdcEnable();
-//	BOOL run_ena = fpga_getRunEnable();
-//	BOOL permit = fpga_getPermit();
+//	bool adc_ena = fpga_getAdcEnable();
+//	bool run_ena = fpga_getRunEnable();
+//	bool permit = fpga_getPermit();
 //	PRINTF("run=%x thld=%x adc_ena=%x run_ena=%x permit=%x\n", run, thld, adc_ena, run_ena, permit);
 //#endif
 	return run;
 }
-BOOL fpga_getWrRdy() { return fpga_getWrreq() == 0; }
+bool fpga_getWrRdy() { return fpga_getWrreq() == 0; }
 
-BOOL fpga_isTimeout() { return (fpga_read_u16(MTR_STATUS>>1) & MTR_TIMEOUT_BIT) != 0; }
+bool fpga_isTimeout() { return (fpga_read_u16(MTR_STATUS>>1) & MTR_TIMEOUT_BIT) != 0; }
 
 void fpga_clearTimeout() { fpga_write_u16(MTR_CONTROL>>1, MTR_TIMEOUT_BIT); }
 void fpga_motorAbort() { fpga_write_u16(MTR_CONTROL>>1, MTR_ABORT_BIT); }
@@ -104,14 +104,14 @@ int32_t fpga_getTaskID() { return fpga_read_s32(TASK_ID>>2); }
 void fpga_setTimeout(uint32_t value) { fpga_write_u32(TIMEOUT32>>2, value); }
 uint32_t fpga_getTimeout() { return fpga_read_u32(TIMEOUT32>>2); }
 
-void fpga_setTimeoutEnable(BOOL value) { fpga_write_u16(TIMEOUT_ENA>>1, value != 0); }
-BOOL fpga_getTimeoutEnable() { return fpga_read_u16(TIMEOUT_ENA>>1) & 1; }
+void fpga_setTimeoutEnable(bool value) { fpga_write_u16(TIMEOUT_ENA>>1, value != 0); }
+bool fpga_getTimeoutEnable() { return fpga_read_u16(TIMEOUT_ENA>>1) & 1; }
 
-void fpga_setSdOutEnable(BOOL value) { fpga_write_u16(SD_OE>>1, value != 0); }
-BOOL fpga_getSdOutEnable() { return fpga_read_u16(SD_OE>>1) & 1; }
+void fpga_setSdOutEnable(bool value) { fpga_write_u16(SD_OE>>1, value != 0); }
+bool fpga_getSdOutEnable() { return fpga_read_u16(SD_OE>>1) & 1; }
 
-void fpga_setSdEnable(BOOL value) { fpga_write_u16(SD_ENA>>1, value != 0); }
-BOOL fpga_getSdEnable() { return fpga_read_u16(SD_ENA>>1) & 1; }
+void fpga_setSdEnable(bool value) { fpga_write_u16(SD_ENA>>1, value != 0); }
+bool fpga_getSdEnable() { return fpga_read_u16(SD_ENA>>1) & 1; }
 
 void fpga_setPos(uint8_t index, int32_t value) { fpga_write_s32((POS32>>2) + (index<<1), value); }
 //void fpga_setDist(uint8_t index, uint32_t value) { fpga_write_u32((POS32>>2) + (index<<1) + 1, value); }
@@ -181,22 +181,22 @@ void fpga_setHighThld(uint16_t high) { fpga_write_u16(ADC_HIGH_THLD>>1, high); }
 uint16_t fpga_getLowThld() { return fpga_read_u16(ADC_LOW_THLD>>1); }
 uint16_t fpga_getHighThld() { return fpga_read_u16(ADC_HIGH_THLD>>1); }
 
-void fpga_setFeedbackEnable(BOOL ena) { fpga_write_u16(FB_ENA>>1, ena ? 1 : 0); }
-BOOL fpga_getFeedbackEnable() { return fpga_read_u16(FB_ENA>>1) == 1; }
-void fpga_setSoftPermit(BOOL ena) { fpga_write_u16(SOFT_PERMIT>>1, ena ? 1 : 0); }
-BOOL fpga_getSoftPermit() { return fpga_read_u16(SOFT_PERMIT>>1) == 1; }
+void fpga_setFeedbackEnable(bool ena) { fpga_write_u16(FB_ENA>>1, ena ? 1 : 0); }
+bool fpga_getFeedbackEnable() { return fpga_read_u16(FB_ENA>>1) == 1; }
+void fpga_setSoftPermit(bool ena) { fpga_write_u16(SOFT_PERMIT>>1, ena ? 1 : 0); }
+bool fpga_getSoftPermit() { return fpga_read_u16(SOFT_PERMIT>>1) == 1; }
 
 uint16_t fpga_getADCStatus() { return fpga_read_u16(ADC_STATUS>>1); }
 
-//BOOL fpga_getPermit() { return (fpga_getADCState() & 3) == 0; }
-BOOL fpga_getADCPermit() { return (fpga_getADCStatus() & 3) == 0; }
-BOOL fpga_getCentered() {
+//bool fpga_getPermit() { return (fpga_getADCState() & 3) == 0; }
+bool fpga_getADCPermit() { return (fpga_getADCStatus() & 3) == 0; }
+bool fpga_getCentered() {
 	uint16_t status = fpga_getADCStatus();
-	BOOL res = (status & ADC_CENTER_FLAG) != 0;
+	bool res = (status & ADC_CENTER_FLAG) != 0;
 	fpga_clearCentered();
 	return res;
 }
-BOOL fpga_getCenterHvOk() { return (fpga_getADCStatus() & 4) == 0; }
+bool fpga_getCenterHvOk() { return (fpga_getADCStatus() & 4) == 0; }
 
 void fpga_clearCentered() { return fpga_write_u16(ADC_STATUS>>1, ADC_CENTER_FLAG); }
 
@@ -221,8 +221,8 @@ uint16_t fpga_getCenterThld() { return fpga_read_u16(CENTER_THLD>>1); }
 //uint32_t getHVT1() { return fpga_read32(HV_T32_1>>2); }
 //uint8_t getHVCode() { return (uint8_t)fpga_read16(HV_CODE>>1); }
 
-//void setHVEna(BOOL enable) { fpga_write16(HV_ENA>>1, enable ? 1 : 0); }
-//BOOL getHVEna() { return fpga_read16(HV_ENA>>1) == 1; }
+//void setHVEna(bool enable) { fpga_write16(HV_ENA>>1, enable ? 1 : 0); }
+//bool getHVEna() { return fpga_read16(HV_ENA>>1) == 1; }
 
 //////////////////////////////////
 
@@ -231,13 +231,13 @@ uint16_t fpga_getCenterThld() { return fpga_read_u16(CENTER_THLD>>1); }
 //}
 
 #ifdef RB_TEST
-static BOOL test_req = TRUE;
+static bool test_req = true;
 #endif
 
 void roolback_ack() {
 	PRINT("RB Start\n");
 #ifdef RB_TEST
-	test_req = FALSE;
+	test_req = false;
 #endif
 }
 
@@ -276,7 +276,7 @@ double fpga_pauseTicksToMs(uint32_t ticks) {
 	return (double)ticks * (1000.0 / DEFAULT_PAUSE_CLOCK); // * 0.1
 }
 
-BOOL fpga_getSpiBusy() {
+bool fpga_getSpiBusy() {
 	return (fpga_read_u16(SIGNAL_STATUS>>1) & 0xF) == 0;
 }
 void fpga_setPult(uint16_t value) { fpga_write_u16(PULT_OUT>>1, value); }
@@ -307,14 +307,14 @@ uint32_t fpga_getControls() { return fpga_read_u32(CONTROL32_OUT>>2); }
 uint32_t fpga_getControlsOld() { return fpga_read_u32(CONTROL32_OLD>>2); }
 
 //
-void fpga_testEnable(BOOL value) { fpga_write_u16(TEST_ENA>>1, value ? 1 : 0); }
-BOOL fpga_testEnabled() { return fpga_read_u16(TEST_ENA>>1) & 1; }
+void fpga_testEnable(bool value) { fpga_write_u16(TEST_ENA>>1, value ? 1 : 0); }
+bool fpga_testEnabled() { return fpga_read_u16(TEST_ENA>>1) & 1; }
 
 uint16_t fpga_readSemReg() { return fpga_read_u16(SEM>>1); }
 void fpga_writeSemReg(uint16_t value) { fpga_write_u16(SEM>>1, value); }
 
-BOOL fpga_readOeReg() { return fpga_read_u16(OE>>1) & 1; }
-void fpga_writeOeReg(BOOL value) { fpga_write_u16(OE>>1, value != 0); }
+bool fpga_readOeReg() { return fpga_read_u16(OE>>1) & 1; }
+void fpga_writeOeReg(bool value) { fpga_write_u16(OE>>1, value != 0); }
 
 // TEST
 #include "stm32h7xx_hal.h"
@@ -337,10 +337,10 @@ void input_test_task() {
 	static const uint32_t PERIOD = 1000;
 	static uint8_t cnt;
 	static uint32_t tic, toc;
-	static BOOL init = FALSE;
+	static bool init = false;
 
 	if (!init) {
-		init = TRUE;
+		init = true;
 		fpga_setInputLevel(0);
 	}
 

@@ -35,55 +35,55 @@ void print_string(const char* const str) {
 }
 
 // return ABC... or '\0'
-char read_char(const char** p_str, BOOL* const OK) {
+char read_char(const char** p_str, bool* const OK) {
 	char* new_pos;
 	char res = parse_char(*p_str, &new_pos);
 
 	if (new_pos != *p_str) {
 		*p_str = new_pos;
-		if (OK) *OK = TRUE;
+		if (OK) *OK = true;
 	}
 	else
-		if (OK) *OK = FALSE;
+		if (OK) *OK = false;
 
 	return res;
 }
 
-char try_char(const char* p_str, BOOL* const OK) {
+char try_char(const char* p_str, bool* const OK) {
 	char* new_pos;
 	char res = parse_char(p_str, &new_pos);
 
 	if (OK)
-		*OK = (new_pos != p_str) ? TRUE : FALSE;
+		*OK = (new_pos != p_str) ? true : false;
 
 	return res;
 }
 
-unsigned int read_uint(const char** p_str, BOOL* const OK) {
+unsigned int read_uint(const char** p_str, bool* const OK) {
 	char* new_pos;
 	unsigned int res = (unsigned int)strtoul(*p_str, &new_pos, 10);
 
 	if (new_pos != *p_str) {
 		*p_str = new_pos;
-		if (OK) *OK = TRUE;
+		if (OK) *OK = true;
 	}
 	else
-		if (OK) *OK = FALSE;
+		if (OK) *OK = false;
 
 	return res;
 }
 
-double read_double(const char** const p_str, BOOL* const OK) {
+double read_double(const char** const p_str, bool* const OK) {
 	char* new_pos;
 	double res = strtod(*p_str, &new_pos);
 
 	if (new_pos != *p_str && isfinite(res)) {
 		*p_str = new_pos;
-		if (OK) *OK = TRUE;
+		if (OK) *OK = true;
 		return res;
 	}
 
-	if (OK) *OK = FALSE;
+	if (OK) *OK = false;
 	return 0.0;
 }
 

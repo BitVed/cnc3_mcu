@@ -262,11 +262,11 @@ void pa_clear() {
 
 int pa_getStrNum() { return pa.N; }
 
-BOOL pa_getGCmd(gcmd_t* const cmd, int* const G) {
+bool pa_getGCmd(gcmd_t* const cmd, int* const G) {
 	if (!pa.s || *pa.s == '\0' || pa.s < data + pa.rdaddr || pa.s >= data + pa.wraddr)
 		pa.s = pa_current();
 
-	BOOL OK = gcode_parse(&pa.s, cmd, G);
+	bool OK = gcode_parse(&pa.s, cmd, G);
 	gcmd_print(cmd);
 	return OK;
 }
@@ -275,7 +275,7 @@ BOOL pa_getGCmd(gcmd_t* const cmd, int* const G) {
  *  note: don't miss G0, G1, G2, G3 (no modality)
  * only M commands can be in one frame together
  */
-BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc) {
+bool pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc) {
 	static gcmd_t cmd_prev;
 	static fpoint_t A, A2, B, B2, C, C2;
 
@@ -284,7 +284,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 	garc_clear(garc);
 	garc_clear(uv_garc);
 
-	BOOL OK = pa_getGCmd(cmd, NULL);
+	bool OK = pa_getGCmd(cmd, NULL);
 
 	if (pa.plane == PLANE_UNKNOWN) {
 		if (gcmd_isUV(cmd))
@@ -293,7 +293,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 			pa.plane = PLANE_XY;
 	}
 
-	BOOL uv_ena = pa.plane == PLANE_XYUV;
+	bool uv_ena = pa.plane == PLANE_XYUV;
 
 	if (OK && cmd->valid.flag.G && cmd->G <= 3) {
 		struct {
@@ -375,7 +375,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 
 		switch (cmd->G) {
 		case 0: case 1:
-			gline->valid = TRUE;
+			gline->valid = true;
 			gline->A = A;
 			gline->B = B;
 			break;
@@ -396,7 +396,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 		if (uv_ena && cmd->valid.flag.G2 && cmd->G2 <= 3)
 			switch (cmd->G2) {
 			case 0: case 1:
-				uv_gline->valid = TRUE;
+				uv_gline->valid = true;
 				uv_gline->A = A2;
 				uv_gline->B = B2;
 				break;
@@ -414,7 +414,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 				break;
 			}
 
-		return TRUE;
+		return true;
 	}
 
 	return OK;
@@ -422,7 +422,7 @@ BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gl
 
 PLANE_T pa_plane() { return pa.plane; }
 
-void pa_enableUV(BOOL value) {
+void pa_enableUV(bool value) {
 	pa.plane = value ? PLANE_XYUV : PLANE_XY;
 }
 
@@ -448,7 +448,7 @@ void pa_printSegment() {
 	gcmd_clear(&cmd);
 
 	while (!cmd.valid.flag.EoF) {
-		BOOL OK = pa_getSegment(&cmd, &gline, &uv_gline, &garc, &uv_garc);
+		bool OK = pa_getSegment(&cmd, &gline, &uv_gline, &garc, &uv_garc);
 
 		if (!OK) {
 			PRINT("Seg Error\n");
@@ -498,22 +498,22 @@ void pa_test() {
 
 	{
 		line_t line;
-		line_init(&line, 10, 20, 30, 40, FALSE);
+		line_init(&line, 10, 20, 30, 40, false);
 		line_print(&line);
 	}
 
 	{
 		arc_t arc;
-		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, FALSE);
+		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, false);
 		arc_print(&arc);
 
-		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, TRUE);
+		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, true);
 		arc_print(&arc);
 
-		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, FALSE);
+		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, false);
 		arc_print(&arc);
 
-		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, TRUE);
+		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, true);
 		arc_print(&arc);
 	}
 

@@ -7,8 +7,8 @@
 #define ACC_MAX (300.0f) // um/sec^2
 
 void acc_reset();
-void acc_enable(BOOL ena);
-BOOL acc_enabled();
+void acc_enable(bool ena);
+bool acc_enabled();
 
 void acc_setAcc(float acc);
 void acc_setDec(float dec);
@@ -17,7 +17,7 @@ float acc_getDec();
 
 double acc_acc(double T, double Tnom, float dL);
 
-BOOL acc_brake(float T, float rem);
+bool acc_brake(float T, float rem);
 double acc_dec(double T, float rem, float dL);
 
 #endif /* INC_ACC_H_ */

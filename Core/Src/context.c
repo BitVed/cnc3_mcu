@@ -51,7 +51,7 @@ cnc_context_t* cnc_ctx_getForce() {
 
 	data32_reg.data = fpga_getControls();
 	limsw_mask_reg.data = fpga_getLimSwMask();
-	BOOL hold_ena = fpga_getMotorOE();
+	bool hold_ena = fpga_getMotorOE();
 
 	cnc_ctx.field.pump_ena = data32_reg.field.pump_ena;
 	cnc_ctx.field.drum_state = data32_reg.field.drum_state;
@@ -93,8 +93,8 @@ cnc_context_t* cnc_ctx_getForce() {
 	cnc_ctx.field.fb_ena	= fb_isEnabledForce();
 	cnc_ctx.field.attempts	= cnc_getRollbackAttempts() & 7;
 
-	cnc_ctx.field.backup_valid = FALSE;
-	cnc_ctx.field.read_valid = TRUE;
+	cnc_ctx.field.backup_valid = false;
+	cnc_ctx.field.read_valid = true;
 
 	return &cnc_ctx;
 }
@@ -105,5 +105,5 @@ uint32_t cnc_ctx_get(size_t index) {
 
 void cnc_ctx_clear() {
 	memset(&cnc_ctx, 0, sizeof(cnc_context_t));
-//	cnc_ctx.field.read_valid = FALSE;
+//	cnc_ctx.field.read_valid = false;
 }

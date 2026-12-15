@@ -25,7 +25,7 @@ uint16_t enc_getStatus() {
 	return fpga_read_u16(ENC_STATUS>>1);
 }
 
-BOOL enc_getError() {
+bool enc_getError() {
 	return fpga_read_u16(ENC_STATUS>>1) != 0;
 }
 
@@ -88,10 +88,10 @@ void enc_setXY(int32_t x, int32_t y) {
 
 void enc_print() {
 #ifdef DEBUG
-	static BOOL init;
+	static bool init;
 
 	if (!init) {
-		init = TRUE;
+		init = true;
 		enc_clear();
 
 		int ena = enc_isEnabled();

@@ -20,7 +20,7 @@ void line_clear(line_t* const line) {
 
 // k = dy / dx
 // b = c / dx
-void line_init(line_t* const pLine, const fpoint_t* const pA, const fpoint_t* const pB, BOOL reverse, double step) {
+void line_init(line_t* const pLine, const fpoint_t* const pA, const fpoint_t* const pB, bool reverse, double step) {
 	if (reverse) {
 		pLine->A = *pB;
 		pLine->B = *pA;
@@ -51,7 +51,7 @@ void line_init(line_t* const pLine, const fpoint_t* const pA, const fpoint_t* co
 
 	pLine->step = step < STEP_MIN ? STEP_MIN : step;
 
-	pLine->valid = TRUE;
+	pLine->valid = true;
 }
 
 void line_setStepRatio(line_t* const line, double base_length) {
@@ -59,9 +59,9 @@ void line_setStepRatio(line_t* const line, double base_length) {
 	line->step *= k;
 }
 
-BOOL line_empty(const line_t* const line) { return !line->valid; }
+bool line_empty(const line_t* const line) { return !line->valid; }
 
-BOOL line_isPoint(const line_t* const line, const scale_t* const scale) {
+bool line_isPoint(const line_t* const line, const scale_t* const scale) {
 	return fpoint_cmp(&line->A, &line->B, scale);
 }
 
@@ -76,7 +76,7 @@ void line_swap(line_t* const line) {
 	double step = line->step;
 	fpoint_t A = line->A;
 	fpoint_t B = line->B;
-	line_init(line, &A, &B, TRUE, 1);
+	line_init(line, &A, &B, true, 1);
 	line->step = step;
 }
 
@@ -91,19 +91,19 @@ void line_swap(line_t* const line) {
 //}
 
 // Function calculates a position for given step_id
-fpoint_t line_getPoint(const line_t* const line, size_t step_id, BOOL* const is_last, BOOL* const valid) {
+fpoint_t line_getPoint(const line_t* const line, size_t step_id, bool* const is_last, bool* const valid) {
 	if (!line->valid) { // error
 		fpoint_t res = {0, 0};
-		*is_last = TRUE;
-		*valid = FALSE;
+		*is_last = true;
+		*valid = false;
 		return res;
 	}
 
-	*valid = TRUE;
+	*valid = true;
 
 	if (line->length == 0.0) {
 		fpoint_t res = {line->B.x, line->B.y};
-		*is_last = TRUE;
+		*is_last = true;
 		return res;
 	}
 
@@ -111,7 +111,7 @@ fpoint_t line_getPoint(const line_t* const line, size_t step_id, BOOL* const is_
 
 	if (k >= 1.0) {
 		fpoint_t res = {line->B.x, line->B.y};
-		*is_last = TRUE;
+		*is_last = true;
 		return res;
 	}
 
@@ -119,16 +119,16 @@ fpoint_t line_getPoint(const line_t* const line, size_t step_id, BOOL* const is_
 
 	if ( fabs(res.x - line->A.x) >= fabs(line->dx) ) {
 		res.x = line->B.x;
-		*is_last = TRUE;
+		*is_last = true;
 	} else {
-		*is_last = FALSE;
+		*is_last = false;
 	}
 
 	if ( fabs(res.y - line->A.y) >= fabs(line->dy) ) {
 		res.y = line->B.y;
-		*is_last &= TRUE;
+		*is_last &= true;
 	} else {
-		*is_last = FALSE;
+		*is_last = false;
 	}
 
 	return res;
@@ -146,9 +146,17 @@ static double len2(const fpoint_t* const A, const fpoint_t* const B) {
 	return dx * dx + dy * dy;
 }
 
-size_t line_getPos(const line_t* const line, const fpoint_t* const pt, BOOL* const is_last) {
+size_t line_getPos(const line_t* const line, const fpoint_t* const pt, bool* const is_last, bool* const error) {
+	if (error) *error = false;
+
+	if (!line || !pt || !is_last) {
+		if (error) *error = true;
+		*is_last = true;
+		return 0;
+	}
+
 	if (!line->valid || line->length <= 0.0 || line->step <= 0.0) {
-	    *is_last = TRUE;
+	    *is_last = true;
 	    return 0;
 	}
 
@@ -161,16 +169,22 @@ size_t line_getPos(const line_t* const line, const fpoint_t* const pt, BOOL* con
 
 	if (index <= 0) {
 		index = 0;
-		*is_last = FALSE;
+		*is_last = false;
 	} else if (index * line->step > line->length) {
 		index = floor(line->length / line->step);
-		*is_last = TRUE;
+		*is_last = true;
 	} else {
 		index = round(index); // ?? floor
-		*is_last = FALSE;
+		*is_last = false;
 	}
 
 	// TODO: check index
+	if (!isfinite(index) || index < 0.0 || index > (double)SIZE_MAX) {
+		if (error) *error = true;
+		*is_last = true;
+		return 0;
+	}
+
 	return (size_t)index;
 }
 
@@ -277,19 +291,19 @@ void line_print(const line_t* const line) {
 void line_test() {
 #ifdef DEBUG
 	static line_t line;
-	BOOL is_last;
+	bool is_last, error;
 
 	fpoint_t A = {1, 1};
 	fpoint_t B = {5, 5};
-	line_init(&line, &A, &B, FALSE, 1);
+	line_init(&line, &A, &B, false, 1);
 	line_print(&line);
 
 	fpoint_t pt = {-4, 3};
 
 	for (int k = 0; k < 20; k++) {
 		fpoint_print(&pt);
-		size_t i = line_getPos(&line, &pt, &is_last);
-		PRINT("Line idx: %d last: %x\n", i, is_last);
+		size_t i = line_getPos(&line, &pt, &is_last, &error);
+		PRINT("Line idx: %d last: %x\n", i, is_last, error);
 
 		pt.x++;
 	}

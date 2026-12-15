@@ -12,16 +12,16 @@
 #include "my_lib.h"
 #include "aux_func.h"
 
-BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
+bool gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 	char ch;
-	BOOL OK;
+	bool OK;
 	int G_reg;
 	enum {NO_AXIS, XY_AXIS, UV_AXIS} axis_ena = NO_AXIS;
 
 	gcmd_clear(cmd);
 
 	if (!p_str || !*p_str)
-		return FALSE;
+		return false;
 
 	if (G)
 		if (*G >= 1 && *G <= 3)
@@ -36,22 +36,22 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 			const char* str_reg = *p_str;
 
 			ch = read_char(&str_reg, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			switch (ch) {
 			case '\0': // main exit
 				cmd->valid.flag.EoF = 1;
 				*p_str = str_reg;
-				return TRUE;
+				return true;
 			case 'M':
-				return TRUE;
+				return true;
 			case 'G':
 				{
 					unsigned int g = read_uint(&str_reg, &OK);
-					if (!OK) return FALSE;
+					if (!OK) return false;
 
 					if ( !(gcmd_isXY(cmd) && !gcmd_isUV(cmd) && g >= 1 && g <= 3) ) // not UV part - incorrect code
-						return TRUE;
+						return true;
 				}
 				break; // UV part
 			default:
@@ -60,16 +60,16 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		}
 
 		ch = read_char(p_str, &OK);
-		if (!OK) return FALSE;
+		if (!OK) return false;
 
 		switch (ch) {
 		case '\0': // empty frame - incorrect code
 			cmd->valid.flag.EoF = 1;
-			return TRUE;
+			return true;
 		case 'G':
 		{
 			unsigned int g = read_uint(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			if (gcmd_empty(cmd))
 				gcmd_setG(cmd, g);
@@ -86,7 +86,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'M':
 		{
 			unsigned int m = read_uint(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			gcmd_setM(cmd, m);
 		}
@@ -95,7 +95,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'P':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			gcmd_setP(cmd, res);
 		}
@@ -104,7 +104,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'Q':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			gcmd_setQ(cmd, res);
 		}
@@ -113,7 +113,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'X':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			axis_ena = XY_AXIS;
 			gcmd_setX(cmd, res);
@@ -124,7 +124,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'Y':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			axis_ena = XY_AXIS;
 			gcmd_setY(cmd, res);
@@ -135,7 +135,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'U':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			axis_ena = UV_AXIS;
 			gcmd_setU(cmd, res);
@@ -146,7 +146,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'V':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			axis_ena = UV_AXIS;
 			gcmd_setV(cmd, res);
@@ -157,7 +157,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'I':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			if (axis_ena == XY_AXIS) {
 				OK = gcmd_setI(cmd, res);
@@ -177,7 +177,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'J':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			if (axis_ena == XY_AXIS) {
 				OK = gcmd_setJ(cmd, res);
@@ -197,7 +197,7 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		case 'F':
 		{
 			double res = read_double(p_str, &OK);
-			if (!OK) return FALSE;
+			if (!OK) return false;
 
 			gcmd_setF(cmd, res);
 		}
@@ -210,5 +210,5 @@ BOOL gcode_parse(const char** p_str, gcmd_t* const cmd, int* const G) {
 		}
 	}
 
-	return FALSE;
+	return false;
 }

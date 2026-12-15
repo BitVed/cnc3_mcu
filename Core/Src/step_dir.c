@@ -9,19 +9,19 @@
 #include "encoder.h"
 #include "cnc_param.h"
 
-volatile BOOL imit_ena;
+volatile bool imit_ena;
 volatile uint32_t T_min = T_MIN_DEFAULT, T_max = T_MAX_DEFAULT;
 
 void step_abort() { fpga_motorAbort(); }
 
 void step_reset() {
-	imit_ena = FALSE;
+	imit_ena = false;
 	T_min = T_MIN_DEFAULT;
 	T_max = T_MAX_DEFAULT;
 	step_abort();
 }
 
-BOOL step_ready() {
+bool step_ready() {
 #ifdef IMIT_FIFO_ENABLE
 	return !imit_fifo_full() && fpga_getReady();
 #else
@@ -29,20 +29,20 @@ BOOL step_ready() {
 #endif
 }
 
-BOOL step_isStopped() {
+bool step_isStopped() {
 	uint16_t res = fpga_getRun();
 	return res == 0;
 }
 
-//void step_block() { fpga_setRunEnable(FALSE); }
-//void step_unblock() { fpga_setRunEnable(TRUE); }
+//void step_block() { fpga_setRunEnable(false); }
+//void step_unblock() { fpga_setRunEnable(true); }
 
-void step_setImitEna(BOOL value) { if (!cnc_run()) imit_ena = value != 0; }
-BOOL step_getImitEna() {
+void step_setImitEna(bool value) { if (!cnc_run()) imit_ena = value != 0; }
+bool step_getImitEna() {
 #ifdef IMIT_FIFO_ENABLE
 	return imit_ena;
 #else
-	return FALSE;
+	return false;
 #endif
 }
 
@@ -71,7 +71,7 @@ void step_writeTaskId(uint32_t str_num) {
 	fpga_write_u16(MTR_WRREQ>>1, 1<<0);
 }
 
-void step_write(uint32_t str_num, BOOL frame_sync, AXIS_T axis, BOOL fin, int32_t N, uint32_t T) {
+void step_write(uint32_t str_num, bool frame_sync, AXIS_T axis, bool fin, int32_t N, uint32_t T) {
 	if (!fin && N != 0)
 		if (axis < MOTORS) {
 			fpga_setTaskID(str_num);
@@ -92,13 +92,13 @@ void step_write(uint32_t str_num, BOOL frame_sync, AXIS_T axis, BOOL fin, int32_
 	if (imit_ena && (N != 0 || fin)) {
 #ifdef SUM_IMIT_STEPS
 		static motor_t m_reg;
-		static BOOL init;
+		static bool init;
 
 		if (init) {
 			if (fin) {
 				m_reg.last = fin;
 				imit_fifo_add(&m_reg);
-				init = FALSE;
+				init = false;
 			}
 			else if (m_reg.axis == axis && m_reg.num == num && m_reg.sync == frame_sync && m_reg.T == T)
 				m_reg.N += N;
@@ -109,7 +109,7 @@ void step_write(uint32_t str_num, BOOL frame_sync, AXIS_T axis, BOOL fin, int32_
 		}
 		else {
 			m_reg = m;
-			init = TRUE;
+			init = true;
 		}
 #else
 		imit_fifo_add(&m);
@@ -130,7 +130,7 @@ void step_write(uint32_t str_num, BOOL frame_sync, AXIS_T axis, BOOL fin, int32_
 //	}
 }
 
-BOOL step_write_reg(unsigned i, double ts, int32_t N) {
+bool step_write_reg(unsigned i, double ts, int32_t N) {
 	if (i < MTR_NUM && N) {
 		double period = round( fabs(ts / (double)N) );
 
@@ -145,10 +145,10 @@ BOOL step_write_reg(unsigned i, double ts, int32_t N) {
 		T = MIN(T, T_max);
 
 		fpga_step((uint8_t)i, N, T);
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //void step_write_req(uint32_t str_num) {
@@ -177,30 +177,30 @@ void step_writeXYUV(uint32_t str_num, double ts, int32_t Nx, int32_t Ny, int32_t
 
 // stop FPGA and set position. G92
 void step_setPos(int str_num, const point_t* const pt, const point_t* const uv_pt) {
-	fpga_setSoftPermit(FALSE);
+	fpga_setSoftPermit(false);
 	step_writeTaskId(str_num);
 	fpga_setPos(0, pt->x);
 	fpga_setPos(1, pt->y);
 	fpga_setPos(2, uv_pt->x);
 	fpga_setPos(3, uv_pt->y);
-	fpga_setSoftPermit(TRUE);
+	fpga_setSoftPermit(true);
 }
 
 // stop FPGA and read context
 context_t step_getContext() {
 	context_t ctx;
-	fpga_setSoftPermit(FALSE);
+	fpga_setSoftPermit(false);
 	ctx.str_num = fpga_getTaskID();
 	ctx.pt.x = fpga_getPos(0);
 	ctx.pt.y = fpga_getPos(1);
 	ctx.uv_pt.x = fpga_getPos(2);
 	ctx.uv_pt.y = fpga_getPos(3);
-	fpga_setSoftPermit(TRUE);
+	fpga_setSoftPermit(true);
 	return ctx;
 }
 
 void step_clear() {
-	fpga_setSoftPermit(FALSE);
+	fpga_setSoftPermit(false);
 
 	for (int i = 0; i < 4; i++) {
 		fpga_setPos(i, 0);
@@ -208,7 +208,7 @@ void step_clear() {
 
 	enc_setXY(0, 0);
 
-	fpga_setSoftPermit(TRUE);
+	fpga_setSoftPermit(true);
 }
 
 // Set the maximum motor's speed, in FPGA ticks
@@ -228,7 +228,7 @@ uint32_t step_Tmax() { return T_max; }
 //static double F_reg = 0; // mm / clock
 //static int32_t nx_reg, ny_reg, nu_reg, nv_reg;
 //
-//void step_writeXYUV_A(uint32_t str_num, double ts, int32_t nx, int32_t ny, int32_t nu, int32_t nv, BOOL reset) {
+//void step_writeXYUV_A(uint32_t str_num, double ts, int32_t nx, int32_t ny, int32_t nu, int32_t nv, bool reset) {
 //	static double dx, dy, d, F, dF, acc;
 //
 //	if (reset) {

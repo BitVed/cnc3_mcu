@@ -36,7 +36,7 @@ typedef union {
 
 typedef struct {
 	uint8_t cnt;
-	BOOL state;
+	bool state;
 } key_counter_t;
 
 void key_task();

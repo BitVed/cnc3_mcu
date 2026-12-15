@@ -13,7 +13,7 @@ typedef struct {
 	uint8_t buf[16 * CMD_SIZE];
 //	uint8_t buf[8];
 	size_t rdaddr, wraddr;
-	BOOL overflow;
+	bool overflow;
 } rx_fifo_t;
 
 typedef struct {
@@ -26,18 +26,18 @@ extern volatile rx_buffer_t rx_buf;
 
 size_t rx_fifo_add(const uint8_t* restrict const Buf, const size_t Len);
 size_t rx_fifo_size();
-BOOL rx_fifo_empty();
+bool rx_fifo_empty();
 size_t rx_fifo_remain();
-BOOL rx_fifo_full();
-BOOL rx_fifo_enough(size_t len);
+bool rx_fifo_full();
+bool rx_fifo_enough(size_t len);
 uint8_t rx_fifo_get(size_t i);
-BOOL rx_fifo_overflow();
+bool rx_fifo_overflow();
 size_t rx_fifo_rdack(size_t len);
 void rx_fifo_flush();
 
 size_t rx_buf_move(size_t len);
 size_t rx_buf_size();
-BOOL rx_buf_empty();
+bool rx_buf_empty();
 uint8_t rx_buf_get(size_t i);
 void rx_buf_rdack();
 

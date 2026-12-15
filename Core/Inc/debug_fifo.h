@@ -7,7 +7,7 @@
 
 void debug_task();
 int debug_fifo_add(uint8_t data);
-BOOL debug_fifo_empty();
+bool debug_fifo_empty();
 int debug_fifo_free();
 uint8_t debug_fifo_get();
 void debug_fifo_clear();

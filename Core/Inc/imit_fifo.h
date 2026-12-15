@@ -24,8 +24,8 @@ typedef motor_t motors_array_t[2];
 
 inline int imit_fifo_size() { return IMIT_BUF_SIZE; }
 
-BOOL imit_fifo_full();
-BOOL imit_fifo_empty();
+bool imit_fifo_full();
+bool imit_fifo_empty();
 
 int imit_fifo_count();
 int imit_fifo_free();

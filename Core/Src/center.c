@@ -65,7 +65,7 @@ void center_reset() {
 	center.touches = 0;
 	clear();
 
-	gpo_setCenterEnable(FALSE);
+	gpo_setCenterEnable(false);
 	gpo_apply();
 }
 
@@ -133,7 +133,7 @@ int center_next(float* const T) {
 
 	case ST_IDLE:
 		if (center.mode == CENTER_X || center.mode == CENTER_Y || center.mode == CENTER_CIRCLE_4R || center.mode == CENTER_CIRCLE_3ADJ) {
-			gpo_setCenterEnable(TRUE);
+			gpo_setCenterEnable(true);
 			gpo_apply();
 
 			cnc_reqG92_xyuv_enc(0, 0, 0, 0, 0, 0);
@@ -230,7 +230,7 @@ int center_next(float* const T) {
 				center.attempts = 0;
 				ret = 1;
 
-				gpo_setCenterEnable(FALSE);
+				gpo_setCenterEnable(false);
 				gpo_apply();
 			}
 		}
@@ -333,7 +333,7 @@ int center_next(float* const T) {
 				Bn[1].y = N[3].y / (double)att_cnt;
 
 				// Calculate center
-//				static BOOL A_vert, B_vert;
+//				static bool A_vert, B_vert;
 //				static double b1, c1, b2, c2;
 //
 //				A_vert = A1.x > (A2.x - 0.001) && A1.x < (A2.x + 0.001);
@@ -582,7 +582,7 @@ int center_next(float* const T) {
 			center.attempts = 0;
 			ret = 1;
 
-			gpo_setCenterEnable(FALSE);
+			gpo_setCenterEnable(false);
 			gpo_apply();
 		}
 		break;
@@ -605,8 +605,8 @@ int center_next(float* const T) {
 }
 
 extern uint8_t cnc_ena;
-BOOL cnc_isInit();
-BOOL key_isInit();
+bool cnc_isInit();
+bool key_isInit();
 void cnc_centerReq(const center_t* const pcenter);
 
 void center_test() {
@@ -616,7 +616,7 @@ void center_test() {
 	if (!cnt && cnc_ena && cnc_isInit() && key_isInit()) {
 		cnt = 1;
 
-		gpo_setCenterEnable(TRUE);
+		gpo_setCenterEnable(true);
 		gpo_apply();
 
 		center.mode		= CENTER_X;

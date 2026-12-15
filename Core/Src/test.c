@@ -125,29 +125,29 @@ void test_task() {
 
 // vel - steps / sec
 void one_step_task(uint8_t i, double vel) {
-	static BOOL init = TRUE;
+	static bool init = true;
 	static uint32_t T = ~0U;
 
 	if (i < MTR_NUM) {
 		if (init) {
-			fb_enable(FALSE);
-			fpga_setSoftPermit(TRUE);
+			fb_enable(false);
+			fpga_setSoftPermit(true);
 			fpga_setLowThld(0xFFFF);
 			fpga_setHighThld(0xFFFF);
-			fpga_setMotorOE(TRUE);
+			fpga_setMotorOE(true);
 
 			T = (uint32_t)round(FPGA_CLOCK / fabs(vel)) - 1;
 #ifdef DEBUG
 			uint16_t low_thld = fpga_getLowThld();
 			uint16_t high_thld = fpga_getHighThld();
-			BOOL fb_ena = fpga_getFeedbackEnable();
-			BOOL soft_permit = fpga_getSoftPermit();
-			BOOL permit = fpga_getPermit();
-			BOOL oe = fpga_getMotorOE();
+			bool fb_ena = fpga_getFeedbackEnable();
+			bool soft_permit = fpga_getSoftPermit();
+			bool permit = fpga_getPermit();
+			bool oe = fpga_getMotorOE();
 
 			PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
 #endif
-			init = FALSE;
+			init = false;
 		}
 
 		if (fpga_getStop()) {
@@ -156,7 +156,7 @@ void one_step_task(uint8_t i, double vel) {
 			uint16_t run = fpga_getRun();
 			int32_t read_N = fpga_getN(i);
 			uint32_t read_T = fpga_getT(i);
-			BOOL permit = fpga_getPermit();
+			bool permit = fpga_getPermit();
 
 			PRINT("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
 #endif
@@ -165,29 +165,29 @@ void one_step_task(uint8_t i, double vel) {
 }
 
 void step_by_step_task(double vel) {
-	static BOOL init = TRUE;
+	static bool init = true;
 	static uint8_t i;
 	static uint32_t T = ~0U;
 
 	if (init) {
-		fb_enable(FALSE);
-		fpga_setSoftPermit(TRUE);
+		fb_enable(false);
+		fpga_setSoftPermit(true);
 		fpga_setLowThld(0xFFFF);
 		fpga_setHighThld(0xFFFF);
-		fpga_setMotorOE(TRUE);
+		fpga_setMotorOE(true);
 
 		T = (uint32_t)round(FPGA_CLOCK / fabs(vel)) - 1;
 #ifdef DEBUG
 		uint16_t low_thld = fpga_getLowThld();
 		uint16_t high_thld = fpga_getHighThld();
-		BOOL fb_ena = fpga_getFeedbackEnable();
-		BOOL soft_permit = fpga_getSoftPermit();
-		BOOL permit = fpga_getPermit();
-		BOOL oe = fpga_getMotorOE();
+		bool fb_ena = fpga_getFeedbackEnable();
+		bool soft_permit = fpga_getSoftPermit();
+		bool permit = fpga_getPermit();
+		bool oe = fpga_getMotorOE();
 
 		PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
 #endif
-		init = FALSE;
+		init = false;
 	}
 
 	if (fpga_getWrRdy()) {
@@ -198,7 +198,7 @@ void step_by_step_task(double vel) {
 
 //		int32_t read_N = getN(i);
 //		uint32_t read_T = getT(i);
-//		BOOL permit = getPermit();
+//		bool permit = getPermit();
 
 //		PRINTF("MTR: %x N: %d T: %d RUN: 0x%04x PERMIT: %x\n", (unsigned)i, (int)read_N, (unsigned)read_T, (unsigned)run, (unsigned)permit);
 
@@ -208,9 +208,9 @@ void step_by_step_task(double vel) {
 
 void step_by_step_slow_task() {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 	static uint8_t motor_cnt, step_cnt;
-	static BOOL sign;
+	static bool sign;
 
 	if (enable) {
 		toc = HAL_GetTick();
@@ -259,20 +259,20 @@ void step_by_step_slow_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 
-		fb_enable(FALSE);
-		fpga_setSoftPermit(TRUE);
+		fb_enable(false);
+		fpga_setSoftPermit(true);
 		fpga_setLowThld(0xFFFF);
 		fpga_setHighThld(0xFFFF);
-		fpga_setMotorOE(TRUE);
+		fpga_setMotorOE(true);
 #ifdef DEBUG
 		uint16_t low_thld = fpga_getLowThld();
 		uint16_t high_thld = fpga_getHighThld();
-		BOOL fb_ena = fpga_getFeedbackEnable();
-		BOOL soft_permit = fpga_getSoftPermit();
-		BOOL permit = fpga_getPermit();
-		BOOL oe = fpga_getMotorOE();
+		bool fb_ena = fpga_getFeedbackEnable();
+		bool soft_permit = fpga_getSoftPermit();
+		bool permit = fpga_getPermit();
+		bool oe = fpga_getMotorOE();
 
 		PRINT("THLD: %04x, %04x FB_ENA: %x SOFT_PERMIT: %x PERMIT: %x OE: %x\n", (unsigned)low_thld, (unsigned)high_thld, (int)fb_ena, (int)soft_permit, (int)permit, (int)oe);
 #endif
@@ -281,7 +281,7 @@ void step_by_step_slow_task() {
 
 void dati_task() {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 
 	if (enable) {
 		toc = HAL_GetTick();
@@ -296,13 +296,13 @@ void dati_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 
 void dato_task(uint16_t ind, uint64_t ctrl) {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 
 	if (enable) {
 		toc = HAL_GetTick();
@@ -321,7 +321,7 @@ void dato_task(uint16_t ind, uint64_t ctrl) {
 #ifdef DEBUG
 			PRINT("KEYS: %04x\n", (unsigned)keys);
 
-			BOOL OK = rd_ind == ind;
+			bool OK = rd_ind == ind;
 			PRINT("IND W: %04x R: %04x ERR: %x\n", (unsigned)ind, (unsigned)rd_ind, (int)!OK);
 
 			OK = rd_ctrl == ctrl;
@@ -331,17 +331,17 @@ void dato_task(uint16_t ind, uint64_t ctrl) {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 
 void dato48_task() {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 	static uint8_t width = 2, interval = 2, current_idx = 0;
 	static uint8_t wire_dir = 0, wire_code = 0;
 	static uint8_t hv_level = 0;
-	static BOOL hv_ena = FALSE, pump_ena = FALSE;
+	static bool hv_ena = false, pump_ena = false;
 	static uint8_t motor_cnt = 0;
 
 	if (enable) {
@@ -375,15 +375,15 @@ void dato48_task() {
 				wire_dir++;
 
 			if (!pump_ena)
-				pump_ena = TRUE;
+				pump_ena = true;
 			else {
 				if (!hv_ena)
-					hv_ena = TRUE;
+					hv_ena = true;
 				else {
 					hv_level++;
 					if (hv_level > 1) {
-						hv_ena = FALSE;
-						pump_ena = FALSE;
+						hv_ena = false;
+						pump_ena = false;
 					}
 				}
 			}
@@ -412,13 +412,13 @@ void dato48_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 
 void dato16_task() {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 	static uint16_t data;
 
 	if (enable) {
@@ -448,14 +448,14 @@ void dato16_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 
 void dati16_task() {
 	const uint32_t PERIOD = 1000;
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 
 	if (enable) {
 		toc = HAL_GetTick();
@@ -480,13 +480,13 @@ void dati16_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 
 void adc_task() {
 	static uint32_t tic, toc;
-	static BOOL enable;
+	static bool enable;
 
 	if (enable) {
 		toc = HAL_GetTick();
@@ -507,7 +507,7 @@ void adc_task() {
 	}
 	else { // initial
 		tic = HAL_GetTick();
-		enable = TRUE;
+		enable = true;
 	}
 }
 

@@ -42,7 +42,7 @@ void cnc_resetParam() {
 	fb_dec = DEC_V;
 }
 
-BOOL cnc_isIdle();
+bool cnc_isIdle();
 
 // mm
 void cnc_setStep(double value) {

@@ -40,31 +40,31 @@ typedef struct {
 } gcmd_t;
 
 void gcmd_clear(gcmd_t* const cmd);
-BOOL gcmd_empty(const gcmd_t* const cmd);
+bool gcmd_empty(const gcmd_t* const cmd);
 
-BOOL gcmd_isGMValid(double G);
-BOOL gcmd_hasGCoord(int G);
+bool gcmd_isGMValid(double G);
+bool gcmd_hasGCoord(int G);
 
-BOOL gcmd_setG(gcmd_t* const cmd, double value);
-BOOL gcmd_setG2(gcmd_t* const cmd, double value);
-BOOL gcmd_setM(gcmd_t* const cmd, double value);
-BOOL gcmd_setX(gcmd_t* const cmd, double value);
-BOOL gcmd_setY(gcmd_t* const cmd, double value);
-BOOL gcmd_setP(gcmd_t* const cmd, double value);
-BOOL gcmd_setQ(gcmd_t* const cmd, double value);
-BOOL gcmd_setI(gcmd_t* const cmd, double value);
-BOOL gcmd_setJ(gcmd_t* const cmd, double value);
-BOOL gcmd_setR(gcmd_t* const cmd, double value);
+bool gcmd_setG(gcmd_t* const cmd, double value);
+bool gcmd_setG2(gcmd_t* const cmd, double value);
+bool gcmd_setM(gcmd_t* const cmd, double value);
+bool gcmd_setX(gcmd_t* const cmd, double value);
+bool gcmd_setY(gcmd_t* const cmd, double value);
+bool gcmd_setP(gcmd_t* const cmd, double value);
+bool gcmd_setQ(gcmd_t* const cmd, double value);
+bool gcmd_setI(gcmd_t* const cmd, double value);
+bool gcmd_setJ(gcmd_t* const cmd, double value);
+bool gcmd_setR(gcmd_t* const cmd, double value);
 void gcmd_setU(gcmd_t* const cmd, double value);
 void gcmd_setV(gcmd_t* const cmd, double value);
-BOOL gcmd_setI2(gcmd_t* const cmd, double value);
-BOOL gcmd_setJ2(gcmd_t* const cmd, double value);
-BOOL gcmd_setR2(gcmd_t* const cmd, double value);
+bool gcmd_setI2(gcmd_t* const cmd, double value);
+bool gcmd_setJ2(gcmd_t* const cmd, double value);
+bool gcmd_setR2(gcmd_t* const cmd, double value);
 void gcmd_setF(gcmd_t* const cmd, double value);
 
-BOOL gcmd_isXY(const gcmd_t* const cmd);
-BOOL gcmd_isUV(const gcmd_t* const cmd);
-BOOL gcmd_isXYUV(const gcmd_t* const cmd);
+bool gcmd_isXY(const gcmd_t* const cmd);
+bool gcmd_isUV(const gcmd_t* const cmd);
+bool gcmd_isXYUV(const gcmd_t* const cmd);
 
 uint8_t gcmd_M(const gcmd_t* const cmd);
 double gcmd_P(const gcmd_t* const cmd);

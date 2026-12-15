@@ -13,7 +13,7 @@ int touch_next(float* const T);
 point_t touch_result();
 int32_t touch_res_x();
 int32_t touch_res_y();
-BOOL touch_valid();
+bool touch_valid();
 
 uint8_t touch();
 uint8_t touches();

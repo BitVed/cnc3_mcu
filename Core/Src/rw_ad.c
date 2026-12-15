@@ -62,7 +62,7 @@ void reset() {
 	debug_fifo_clear();
 }
 
-void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size_t N, const BOOL async) {
+void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size_t N, const bool async) {
 	uint32_t addr32;
 	size_t len32;
 	size_t pos = 5;
@@ -103,7 +103,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 						if (wrdata & 1<<8)
 							cnc_revReq();
 						if (wrdata & 1<<16)
-							step_setImitEna(TRUE);
+							step_setImitEna(true);
 
 						break;
 					case 1:
@@ -121,7 +121,7 @@ void ad_writeRegs(const size_t addr, size_t len, const uint8_t buf[], const size
 							burst_read_reset();
 						}
 						if (wrdata & 1<<16)
-							step_setImitEna(FALSE);
+							step_setImitEna(false);
 
 						break;
 
@@ -343,7 +343,7 @@ const union {
  * burst - burst mode, sent a series of packets
  * return: USBD_OK if all operations are OK else USBD_FAIL or USBD_BUSY
  */
-uint8_t ad_readRegs(uint32_t addr, size_t len, BOOL burst) {
+uint8_t ad_readRegs(uint32_t addr, size_t len, bool burst) {
 	static uint32_t rddata;
 	static int32_t* const p32 = (int32_t*)&rddata;
 //	static float* const pfloat = (float*)&rddata;

@@ -16,8 +16,8 @@
 typedef enum {SEM_OFF = 0, SEM_RED = 1, SEM_YELLOW = 2, SEM_GREEN = 4} SEM_COLOR_ENU;
 
 void sem_reset();
-void sem_enable(BOOL value);
-BOOL sem_enabled();
+void sem_enable(bool value);
+bool sem_enabled();
 void sem_set(SEM_COLOR_ENU value);
 SEM_COLOR_ENU sem_get();
 void sem_task();

@@ -12,15 +12,15 @@
 #include "rw_ad.h"
 #include "prog_array.h"
 
-static BOOL burst_read; // Flag, burst reading in progress
+static bool burst_read; // Flag, burst reading in progress
 static uint32_t burst_rdaddr; // Current burst read address
 static uint32_t burst_size; // Remained data size in the burst read mode
 static uint32_t burst_cnt; // Sent data in the burst read mode, that is used for debug printing only
-static volatile BOOL soft_wdt_clear_req; // Request to clear the software watchdog timer that sent from the burst write interrupt
+static volatile bool soft_wdt_clear_req; // Request to clear the software watchdog timer that sent from the burst write interrupt
 
 // reset burst reading
 void burst_read_reset() {
-	burst_read = FALSE;
+	burst_read = false;
 	burst_rdaddr = 0;
 	burst_size = 0;
 	burst_cnt = 0;
@@ -48,8 +48,8 @@ void com_task() {
 	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 
-	const BOOL clear_req = soft_wdt_clear_req;
-	soft_wdt_clear_req = FALSE;
+	const bool clear_req = soft_wdt_clear_req;
+	soft_wdt_clear_req = false;
 
 	__set_PRIMASK(primask);
 
@@ -94,7 +94,7 @@ void com_task() {
 				uint32_t rx_crc = read_u32_rev(bytes, size, 5);
 
 				if (calc_crc == rx_crc) {
-					cmd == CMD_READ ? ad_readRegs(addr, len, FALSE) : ad_readFifo(addr, len);
+					cmd == CMD_READ ? ad_readRegs(addr, len, false) : ad_readFifo(addr, len);
 					rx_buf_rdack();
 				}
 				else {
@@ -144,7 +144,7 @@ void com_task() {
 		if (len > READ_MAX)
 			len = READ_MAX;
 		else
-			burst_read = FALSE;
+			burst_read = false;
 
 		uint8_t result;
 
@@ -158,7 +158,7 @@ void com_task() {
 		if (hcdc->TxState != 0)
 			result = USBD_BUSY;
 		else
-			result = ad_readRegs(burst_rdaddr, len, TRUE);
+			result = ad_readRegs(burst_rdaddr, len, true);
 
 		switch (result) {
 		case USBD_OK:
@@ -177,7 +177,7 @@ void com_task() {
 			break;
 
 		case USBD_BUSY:
-			burst_read = TRUE;
+			burst_read = true;
 //			PRINTF("USBD_BUSY\n");
 			break;
 
@@ -201,7 +201,7 @@ void burst_write_irq() {
 	if (!size)
 		return;
 
-	soft_wdt_clear_req = TRUE; // Packet was received. Soft watchdog timer should be clear
+	soft_wdt_clear_req = true; // Packet was received. Soft watchdog timer should be clear
 
 	COMMAND_T cmd = rx_buf_cmd();
 	if (cmd != CMD_BURST_WRITE)

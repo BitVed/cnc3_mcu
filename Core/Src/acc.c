@@ -13,26 +13,26 @@
  *
  */
 
-BOOL m_acc_ena = FALSE;
+bool m_acc_ena = false;
 float m_acc = 100 * COE_UMSEC2_TO_MMTICK2, m_dec = 100  * COE_UMSEC2_TO_MMTICK2; // 100 um/sec^2
 
 void acc_reset() {
-	m_acc_ena = FALSE;
+	m_acc_ena = false;
 	m_acc = m_dec = 100  * COE_UMSEC2_TO_MMTICK2;
 }
 
-void acc_enable(BOOL ena) { m_acc_ena = ena != 0; }
-BOOL acc_enabled() { return m_acc_ena; }
+void acc_enable(bool ena) { m_acc_ena = ena != 0; }
+bool acc_enabled() { return m_acc_ena; }
 
-static BOOL acc_check(float* const acc) {
+static bool acc_check(float* const acc) {
 	if (*acc >= ACC_MIN) {
 		if (*acc > ACC_MAX)
 			*acc = ACC_MAX;
 
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 void acc_setAcc(float acc) {
@@ -83,7 +83,7 @@ double acc_acc(double T, double Tnom, float dL) {
  * 		rem - remained distance, mm;
  * 		dL - elementary step, mm.
  */
-BOOL acc_brake(float T, float rem) {
+bool acc_brake(float T, float rem) {
 //	return m_acc_ena && (T * T * rem * m_dec < 0.5f);
 	return m_acc_ena && (T * T * rem * m_dec < 1.0f);
 }

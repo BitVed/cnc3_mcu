@@ -169,7 +169,7 @@ int main(void)
   MX_WWDG1_Init();
 #endif
 
-//  step_dir_ena(TRUE);
+//  step_dir_ena(true);
 
   // SDRAM test
 //  IS42S16320F_init(&hsdram1);
@@ -186,12 +186,12 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   //  fpga_setInputLevel(0x300);
 
-  //  sem_enable(TRUE); // test
+  //  sem_enable(true); // test
   //#if defined(STONE)
-  //  sem_enable(TRUE);
+  //  sem_enable(true);
   ////  sem_set(4); // test
   //#else
-  //  sem_enable(FALSE);
+  //  sem_enable(false);
   //#endif
 
   //  mavg_tb();
@@ -217,7 +217,7 @@ int main(void)
   else
 	  PRINT("Hello World! %d.%d.%d.%d\n", FAC_VER, FAC_REV, VER, REV);
 
-  gpo_setWireControlEnable(FALSE);
+  gpo_setWireControlEnable(false);
 
   while (1) {
 	  led_task(); // LEDs blinking

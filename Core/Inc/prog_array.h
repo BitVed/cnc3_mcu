@@ -34,7 +34,7 @@ int pa_getWraddr();
 int pa_setBegin(int value);
 int pa_getBegin();
 
-//void pa_setRev(BOOL reverse_ena);
+//void pa_setRev(bool reverse_ena);
 
 void pa_readBytes(uint32_t addr, size_t len, uint8_t buf[], size_t N, size_t pos);
 void pa_writeBytes(uint32_t addr, size_t len, const uint8_t buf[], size_t N, size_t pos);
@@ -52,11 +52,11 @@ const char* pa_current(); // frame
 const char* pa_next();
 const char* pa_prev();
 
-BOOL pa_getGCmd(gcmd_t* const cmd, int* const G);
-BOOL pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc);
+bool pa_getGCmd(gcmd_t* const cmd, int* const G);
+bool pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc);
 
 PLANE_T pa_plane();
-void pa_enableUV(BOOL value);
+void pa_enableUV(bool value);
 
 void pa_test();
 

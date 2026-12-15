@@ -10,7 +10,7 @@
 #include "cnc_task.h"
 #include "moving_avg.h"
 
-static BOOL fb_ena = FALSE;
+static bool fb_ena = false;
 static uint16_t low_thld = 0, high_thld = ADC_MAX;
 
 //static uint16_t adc_nom = 100.0 / COE_DIFF(DIFF_GAIN, ADC_VREF, ADC_WIDTH);
@@ -19,7 +19,7 @@ static uint16_t adc_nom = 0;
 
 static double Trb = T_ROLLBACK_DEFAULT_TICKS;
 
-//static BOOL T_avg_valid = FALSE;
+//static bool T_avg_valid = false;
 //static float Fi = 0;
 
 static double T = T_MAX_TICK;
@@ -39,17 +39,17 @@ static int T_valid = 0;
 //};
 
 void fb_reset() {
-	fb_ena = FALSE;
-	fpga_setFeedbackEnable(FALSE);
+	fb_ena = false;
+	fpga_setFeedbackEnable(false);
 
 	fb_setThld(0, ADC_MAX);
 
 	adc_nom = volt_to_code(fb_nom);
 	Trb = T_ROLLBACK_DEFAULT_TICKS;
 
-//	T_avg_valid = FALSE;
+//	T_avg_valid = false;
 	T = T_MAX_TICK;
-	T_valid = FALSE;
+	T_valid = false;
 }
 
 // Feedback
@@ -61,18 +61,18 @@ void fb_enableRestore() {
 	fpga_setFeedbackEnable(fb_ena);
 }
 
-void fb_enableForce(BOOL value) {
+void fb_enableForce(bool value) {
 	fpga_setFeedbackEnable(value);
 }
-void fb_enable(BOOL value) {
+void fb_enable(bool value) {
 	fb_ena = value != 0;
 	fpga_setFeedbackEnable(fb_ena);
 }
 
-BOOL fb_isEnabledForce() {
+bool fb_isEnabledForce() {
 	return fpga_getFeedbackEnable();
 }
-BOOL fb_isEnabled() {
+bool fb_isEnabled() {
 	return fb_ena;
 }
 
@@ -162,7 +162,7 @@ double fb_Trb() {
 //				}
 //			}
 //			else {
-//				T_avg_valid = TRUE;
+//				T_avg_valid = true;
 //				avg_cnt = 0;
 //				F_acc_reg = F_acc = TI_LEN / T_MAX_TICK;
 //			}
@@ -175,7 +175,7 @@ double fb_Trb() {
 // use function if FLAG_NO_PERMIT_MSK is set
 //void fb_clearAvarageSpeed() {
 //	mavg_clear();
-//	T_valid = FALSE;
+//	T_valid = false;
 //}
 
 //double fb_T(double Tnom, uint16_t adc) {
@@ -248,11 +248,11 @@ double fb_Trb() {
 void fb_setRollbackTimeout(uint32_t value) {
 	uint32_t timeout = fpga_MsToPauseTicks(value);
 
-	fpga_setTimeoutEnable(FALSE);
+	fpga_setTimeoutEnable(false);
 
 	if (timeout && timeout <= TIMEOUT_MAX) {
 		fpga_setTimeout(timeout);
-		fpga_setTimeoutEnable(TRUE);
+		fpga_setTimeoutEnable(true);
 	}
 	else
 		fpga_setTimeout(TIMEOUT_MAX);
@@ -260,7 +260,7 @@ void fb_setRollbackTimeout(uint32_t value) {
 
 // msec
 uint32_t fb_getRollbackTimeout() {
-	BOOL enable = fpga_getTimeoutEnable();
+	bool enable = fpga_getTimeoutEnable();
 
 	if (enable)
 		return (uint32_t)round( fpga_pauseTicksToMs( fpga_getTimeout() ) );

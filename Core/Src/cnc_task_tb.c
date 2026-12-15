@@ -216,11 +216,11 @@ void cnc_task_tb() {
 #endif
 #endif
 
-	step_setImitEna(TRUE);
+	step_setImitEna(true);
 	pa_clear();
 
 #ifdef TEST_REVERSE
-	rev_req = TRUE;
+	rev_req = true;
 #endif
 
 	pa_setBegin(0);
@@ -230,13 +230,13 @@ void cnc_task_tb() {
 
 	pa_print();
 
-	fb_enable(FALSE);
+	fb_enable(false);
 //	fpga_setInputLevel(0x300);
 	fpga_setInputLevel(0);
 	cnc_runReq();
 }
 
-BOOL cnc_test_rev() {
+bool cnc_test_rev() {
 	static arc_t arc;
 	static line_t uv_line;
 	const double step = 1;
@@ -245,13 +245,13 @@ BOOL cnc_test_rev() {
 	uv_setL( 150 );
 	uv_setH( 50 );
 	uv_setT( 30 );
-	uv_enableLHT(TRUE);
+	uv_enableLHT(true);
 
-	arc_initCenter(&arc, &A, &B, &C, FALSE, step, cnc_scaleXY());
-	line_init(&uv_line, &A, &B, FALSE, step);
+	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
+	line_init(&uv_line, &A, &B, false, step);
 	line_setStepRatio(&uv_line, arc_length(&arc));
 
-	BOOL is_last, valid;
+	bool is_last, error, valid;
 	size_t step_id = 3108;
 
 	fpoint_t xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
@@ -262,15 +262,15 @@ BOOL cnc_test_rev() {
 
 	// Reverse
 	// Read and init
-	arc_initCenter(&arc, &A, &B, &C, FALSE, step, cnc_scaleXY());
-	line_init(&uv_line, &A, &B, FALSE, step);
+	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
+	line_init(&uv_line, &A, &B, false, step);
 	line_setStepRatio(&uv_line, arc_length(&arc));
 
 	arc_swap(&arc);
 	line_swap(&uv_line);
 
 	fpoint_t xy_mm2 = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-	step_id = arc_getPos(&arc, &xy_mm2, cnc_scaleXY(), &is_last);
+	step_id = arc_getPos(&arc, &xy_mm2, cnc_scaleXY(), &is_last, &error);
 
 	fpoint_t rev_xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
 	fpoint_t rev_uv_mm = line_getPoint(&uv_line, step_id, &is_last, &valid);
@@ -298,11 +298,11 @@ extern uint8_t direct_valid;
 
 void cnc_test_direct() {
 #ifdef DEBUG
-	fb_enable(FALSE);
-	fpga_setSoftPermit(TRUE);
+	fb_enable(false);
+	fpga_setSoftPermit(true);
 	fpga_setInputLevel(0x000);
 	fpga_clearLimSwFlags(0xFFFF);
-	fpga_setMotorOE(TRUE); // Hold Off
+	fpga_setMotorOE(true); // Hold Off
 
 	uint16_t res = fpga_getRun();
 	PRINT("RUN:%04x\n", res);
@@ -345,15 +345,15 @@ void cnc_test_direct() {
 }
 
 void cnc_direct_test_task() {
-	static BOOL init = FALSE;
+	static bool init = false;
 	static int i = 0;
 
 	if (!init) {
-		init = TRUE;
-		fb_enable(FALSE);
+		init = true;
+		fb_enable(false);
 		fpga_setInputLevel(0xFFFF);
 		fpga_clearLimSwFlags(0xFFFF);
-		fpga_setSoftPermit(TRUE);
+		fpga_setSoftPermit(true);
 	}
 
 #ifdef DEBUG
@@ -393,11 +393,11 @@ void cnc_enc_cut_tb() {
 		"%"
 	};
 
-	step_setImitEna(TRUE);
+	step_setImitEna(true);
 	pa_clear();
 
 #ifdef TEST_REVERSE
-	rev_req = TRUE;
+	rev_req = true;
 #endif
 
 	pa_setBegin(0);
@@ -407,8 +407,8 @@ void cnc_enc_cut_tb() {
 
 	pa_print();
 
-	fb_enable(FALSE);
-	enc_setEncMode(TRUE);
+	fb_enable(false);
+	enc_setEncMode(true);
 	fpga_setInputLevel(0x300); // Debug
 //	fpga_setInputLevel(0);
 	cnc_runReq();

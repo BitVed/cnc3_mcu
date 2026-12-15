@@ -15,7 +15,7 @@ void debug_task() {
 //	if (!debug_fifo_empty())
 //		ITM_SendChar( debug_fifo_get() );
 
-	static BOOL tx_req;
+	static bool tx_req;
 	static uint8_t byte;
 
 	HAL_StatusTypeDef status;
@@ -23,20 +23,20 @@ void debug_task() {
 	if (debug_tx_rdy) {
 		if (!tx_req && !debug_fifo_empty()) {
 			byte = debug_fifo_get();
-			tx_req = TRUE;
+			tx_req = true;
 		}
 
 		if (tx_req) {
 			HAL_UART_StateTypeDef state = HAL_UART_GetState(&huart1);
 
 			if (state == HAL_UART_STATE_READY) {
-				debug_tx_rdy = FALSE;
+				debug_tx_rdy = false;
 				status = HAL_UART_Transmit_IT(&huart1, &byte, 1);
 
 				if (status == HAL_OK)
-					tx_req = FALSE;
+					tx_req = false;
 				else
-					debug_tx_rdy = TRUE;
+					debug_tx_rdy = true;
 			}
 		}
 	}
@@ -45,8 +45,8 @@ void debug_task() {
 
 // FIFO
 int debug_fifo_size() { return DEBUG_BUF_SIZE; }
-BOOL debug_fifo_full() { return debug_fifo.length == DEBUG_BUF_SIZE; }
-BOOL debug_fifo_empty() { return debug_fifo.length == 0; }
+bool debug_fifo_full() { return debug_fifo.length == DEBUG_BUF_SIZE; }
+bool debug_fifo_empty() { return debug_fifo.length == 0; }
 
 int debug_fifo_length() { return debug_fifo.length; }
 int debug_fifo_free() { return DEBUG_BUF_SIZE - debug_fifo.length; }

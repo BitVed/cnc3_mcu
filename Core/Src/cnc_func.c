@@ -15,15 +15,15 @@
 
 bool double_to_int32_checked(double value, int32_t* const result) {
     if (!isfinite(value))
-        return FALSE;
+        return false;
 
     value = round(value);
 
     if (value < (double)INT32_MIN || value > (double)INT32_MAX)
-        return FALSE;
+        return false;
 
     *result = (int32_t)value;
-    return TRUE;
+    return true;
 }
 
 int32_t double_to_int32(double value) {

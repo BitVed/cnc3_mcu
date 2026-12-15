@@ -6,13 +6,13 @@
 #define PC_WDT_PERIOD (1000)
 
 void soft_wdt_reset();
-BOOL soft_wdt();
+bool soft_wdt();
 void soft_wdt_task();
 void soft_wdt_clear();
-void soft_wdt_enable(BOOL value);
-BOOL soft_wdt_isEnabled();
+void soft_wdt_enable(bool value);
+bool soft_wdt_isEnabled();
 
-BOOL hard_wdt();
+bool hard_wdt();
 void hard_wdt_check();
 
 #endif /* INC_MY_WDT_H_ */

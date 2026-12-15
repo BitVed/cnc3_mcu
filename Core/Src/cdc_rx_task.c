@@ -15,8 +15,8 @@ static uint8_t getLength() { return rx_fifo_get(4); } // packet size
 void cdc_rx_task() {
 	static uint32_t tic;
 	static size_t size_reg;
-	static BOOL timer_ena;
-	BOOL timer_req = FALSE;
+	static bool timer_ena;
+	bool timer_req = false;
 
 	if (rx_buf_empty()) {
 		size_t size = rx_fifo_size();
@@ -32,7 +32,7 @@ void cdc_rx_task() {
 				case CMD_WRITE: case CMD_BURST_WRITE:
 					len += 9;
 					if (size >= len) {
-						timer_req = FALSE;
+						timer_req = false;
 						if (rx_buf_move(len) == 0)
 							rx_fifo_flush(); // it's necessary?
 					}
@@ -40,7 +40,7 @@ void cdc_rx_task() {
 
 				case CMD_READ: case CMD_READ_FIFO:
 					if (size >= 9) {
-						timer_req = FALSE;
+						timer_req = false;
 						if (rx_buf_move(9) == 0)
 							rx_fifo_flush();
 					}
@@ -48,7 +48,7 @@ void cdc_rx_task() {
 
 				case CMD_BURST_READ:
 					if (size >= 13) {
-						timer_req = FALSE;
+						timer_req = false;
 						if (rx_buf_move(13) == 0)
 							rx_fifo_flush();
 					}
@@ -66,7 +66,7 @@ void cdc_rx_task() {
 
 	if (timer_req) {
 		if (!timer_ena) {
-			timer_ena = TRUE;
+			timer_ena = true;
 			tic = HAL_GetTick();
 		} else {
 			uint32_t toc = HAL_GetTick();
@@ -82,25 +82,25 @@ void cdc_rx_task() {
 			}
 		}
 	} else {
-		timer_ena = FALSE;
+		timer_ena = false;
 	}
 }
 
-static volatile BOOL timer_req = FALSE, timer_clr = FALSE; // enable request and clear timeout timer
+static volatile bool timer_req = false, timer_clr = false; // enable request and clear timeout timer
 
 /*
  * The function parses the Rx FIFO buffer and forms a data packet
  * TODO: work now only as req/ack, add burst write and read
  */
 void cdc_rx_irq() {
-	timer_req = FALSE;
-	timer_clr = TRUE;
+	timer_req = false;
+	timer_clr = true;
 
 	size_t size = rx_fifo_size();
 //	PRINTF("F%d\n", size);
 
 	if (rx_buf_empty() && size) {
-		timer_req = TRUE; // it will be reseted when timer starts
+		timer_req = true; // it will be reseted when timer starts
 
 		if (size >= 9) {
 			COMMAND_T cmd = getCommand();
@@ -112,7 +112,7 @@ void cdc_rx_irq() {
 				if (size >= len) {
 					if (rx_buf_move(len) == 0) {
 						rx_fifo_flush(); // it's necessary?
-						timer_req = FALSE;
+						timer_req = false;
 					}
 				}
 				break;
@@ -121,7 +121,7 @@ void cdc_rx_irq() {
 				if (size >= 9) {
 					if (rx_buf_move(9) == 0) {
 						rx_fifo_flush();
-						timer_req = FALSE;
+						timer_req = false;
 					}
 				}
 				break;
@@ -130,14 +130,14 @@ void cdc_rx_irq() {
 				if (size >= 13) {
 					if (rx_buf_move(13) == 0) {
 						rx_fifo_flush();
-						timer_req = FALSE;
+						timer_req = false;
 					}
 				}
 				break;
 
 			default:
 				rx_fifo_flush();
-				timer_req = FALSE;
+				timer_req = false;
 				break;
 			}
 		}
@@ -150,20 +150,20 @@ void cdc_rx_irq() {
  */
 void cdc_rx_timer_task() {
 	static uint32_t tic; // last tick
-	static BOOL timer_ena;
+	static bool timer_ena;
 
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
 
 	if (timer_clr) {
-		timer_ena = FALSE;
-		timer_clr = FALSE;
+		timer_ena = false;
+		timer_clr = false;
 	}
 
 	if (timer_req) {
-		timer_ena = TRUE;
+		timer_ena = true;
 		tic = HAL_GetTick();
-		timer_req = FALSE;
+		timer_req = false;
 	}
 
 	if (timer_ena) {
@@ -180,7 +180,7 @@ void cdc_rx_timer_task() {
 //			PRINTF("\n");
 
 			rx_fifo_flush(); // Rx error, clear old data
-			timer_ena = FALSE;
+			timer_ena = false;
 		}
 	}
 

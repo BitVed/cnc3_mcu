@@ -23,8 +23,8 @@ double uv_getH();
 void uv_setT(double value);
 double uv_getT();
 
-BOOL uv_enableLHT(BOOL ena);
-BOOL uv_valid();
+bool uv_enableLHT(bool ena);
+bool uv_valid();
 
 void uv_clearLHT();
 void uv_defaultParam();
@@ -33,17 +33,17 @@ void uv_defaultParam();
 void uv_setD(double dia);
 double uv_getD();
 
-void uv_setDAxis(BOOL a);
+void uv_setDAxis(bool a);
 AXIS_T uv_getDAxis();
 
 void uv_setDDir(DIR_T dir);
 DIR_T uv_getDDir();
 
-void uv_enableDTilted(BOOL ena);
-BOOL uv_D_tiltedEna();
+void uv_enableDTilted(bool ena);
+bool uv_D_tiltedEna();
 
-BOOL uv_enableD(BOOL ena);
-BOOL uv_D_ena();
+bool uv_enableD(bool ena);
+bool uv_D_ena();
 
 fpoint_t roller_error(double dU, double dV);
 

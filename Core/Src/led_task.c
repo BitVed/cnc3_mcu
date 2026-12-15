@@ -15,19 +15,19 @@ void led_reset() {
 	tic = toc = 0;
 }
 
-//void ledEnable0(BOOL ena) {
+//void ledEnable0(bool ena) {
 //	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0, ena);
 //}
 //
-//void ledEnable1(BOOL ena) {
+//void ledEnable1(bool ena) {
 //	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_1, ena);
 //}
 
-void ledEnable0(BOOL ena) {
+void ledEnable0(bool ena) {
 	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_8, !ena);
 }
 
-void ledEnable1(BOOL ena) {
+void ledEnable1(bool ena) {
 	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_9, !ena);
 }
 
@@ -62,12 +62,12 @@ void adc_print() {
 
 void adc_test() {
 	static int cnt;
-	static BOOL first = TRUE;
+	static bool first = true;
 
 	if ((cnt & 0xf) == 0) {
 		if (first) {
 			adc_print();
-			first = FALSE;
+			first = false;
 		}
 		else {
 			fpga_adcSnapshot();
@@ -79,11 +79,11 @@ void adc_test() {
 
 void enc_test() {
 	static int cnt;
-	static BOOL first = TRUE;
+	static bool first = true;
 
 	if ((cnt & 0xf) == 0) {
 		if (first) {
-			first = FALSE;
+			first = false;
 			enc_print();
 		}
 		else

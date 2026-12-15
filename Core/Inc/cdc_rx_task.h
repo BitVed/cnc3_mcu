@@ -1,7 +1,7 @@
 #ifndef CDC_RX_TASK_H_
 #define CDC_RX_TASK_H_
 
-//extern volatile BOOL uart_reset;
+//extern volatile bool uart_reset;
 
 void cdc_rx_task();
 

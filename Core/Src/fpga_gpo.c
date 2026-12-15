@@ -7,8 +7,8 @@
 #include "sem_led.h"
 #include "enc_recalc_pos.h"
 
-BOOL cnc_isLocked();
-BOOL cnc_drumPermit();
+bool cnc_isLocked();
+bool cnc_drumPermit();
 
 const uint8_t current_codes[CURRENT_CODES] = {0, 1, 2, 3, 6, 7, 0xE, 0xF, 0x1E, 0x1F, 0x3E, 0x3F};
 static drum_state_t drum_state_reg = DRUM_DIS;
@@ -29,7 +29,7 @@ fpga_controls_t dato32, dato32_reg;
 
 //#define DATA16 ( (indicator_t)((uint16_t)0xFF00) )
 fpga_ind_t dato16;
-static BOOL dato32_valid, dato16_valid;
+static bool dato32_valid, dato16_valid;
 
 // work automatic in FPGA
 static void updateIndicator() {
@@ -40,25 +40,25 @@ static void updateIndicator() {
 	unsigned vel = (1 << dato32.field.drum_vel) - 1;
 	dato16.field.drum_vel = vel;
 
-	dato16_valid = FALSE;
+	dato16_valid = false;
 }
 
 void gpo_updateIndicator() {
 	updateIndicator();
 	fpga_setPult(dato16.data);
-	dato16_valid = TRUE;
+	dato16_valid = true;
 }
 
 void gpo_store() { dato32_reg = dato32; }
 
 void gpo_restore() {
 	dato32 = dato32_reg;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 	updateIndicator();
 }
 
 #ifndef STONE
-static BOOL idle() { return !dato32.field.hv_ena; }
+static bool idle() { return !dato32.field.hv_ena; }
 #endif
 
 //void gpo_setControls(uint64_t value) {
@@ -74,21 +74,21 @@ static BOOL idle() { return !dato32.field.hv_ena; }
 //	updateIndicator();
 //}
 
-static BOOL cnc_enable; // the flag that is set by computer
+static bool cnc_enable; // the flag that is set by computer
 
-//void gpo_cncEnable(BOOL value) {
+//void gpo_cncEnable(bool value) {
 //	cnc_enable = value;
 //}
 
-BOOL gpo_cncEnabled() {
+bool gpo_cncEnabled() {
 #ifndef DEBUG
 	return cnc_enable;
 #else
-	return TRUE;
+	return true;
 #endif
 }
 
-void cnc_enableUV(BOOL ena);
+void cnc_enableUV(bool ena);
 
 void gpo_setControlsEnable(uint16_t ena, uint16_t mask) {
 	 if (mask & 1<<0)
@@ -114,19 +114,19 @@ void gpo_setControlsEnable(uint16_t ena, uint16_t mask) {
 
 void gpo_setDrumState(drum_state_t state) {
 	if (state == DRUM_ANY) {
-		gpo_setDrumEnable(TRUE);
+		gpo_setDrumEnable(true);
 		return;
 	}
 	else if (state > DRUM_ANY)
 		state = DRUM_DIS;
 
-	BOOL ena = getDrumEnable(dato32.data);
+	bool ena = getDrumEnable(dato32.data);
 
 	if (ena && state == DRUM_DIS)
 		gpo_setDrumStateReg(dato32.field.drum_state);
 
 	dato32.field.drum_state = state;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 	updateIndicator();
 }
 
@@ -145,7 +145,7 @@ void gpo_setDrumStateIf(drum_state_t state) {
 }
 
 // return 1 - stop request
-int gpo_setDrumEnable(BOOL ena) {
+int gpo_setDrumEnable(bool ena) {
 	drum_state_t state = getDrumState(dato32.data);
 
 	if (ena) {
@@ -185,7 +185,7 @@ int gpo_setDrumEnable(BOOL ena) {
 	return 0;
 }
 
-void gpo_setDrumEnableKey(BOOL ena) {
+void gpo_setDrumEnableKey(bool ena) {
 	if (gpo_setDrumEnable(ena))
 		fpga_setSoftAlarm();
 }
@@ -193,9 +193,9 @@ void gpo_setDrumEnableKey(BOOL ena) {
 
 void gpo_switchDrumKey() {
 	if (dato32.field.drum_state == DRUM_FWD || dato32.field.drum_state == DRUM_REV)
-		gpo_setDrumEnableKey(FALSE);
+		gpo_setDrumEnableKey(false);
 	else if (cnc_drumPermit())
-		gpo_setDrumEnableKey(TRUE);
+		gpo_setDrumEnableKey(true);
 }
 
 void gpo_switchDrumDir() {
@@ -213,7 +213,7 @@ void gpo_setDrumForward() { gpo_setDrumState(DRUM_FWD); }
 void gpo_setDrumReverse() { gpo_setDrumState(DRUM_REV); }
 
 drum_state_t gpo_getDrumState() { return dato32.field.drum_state; }
-BOOL gpo_getDrumEnable() { return dato32.field.drum_state == DRUM_FWD || dato32.field.drum_state == DRUM_REV; }
+bool gpo_getDrumEnable() { return dato32.field.drum_state == DRUM_FWD || dato32.field.drum_state == DRUM_REV; }
 
 void gpo_setDrumVel(uint8_t code) {
 	if (code < 1)
@@ -222,7 +222,7 @@ void gpo_setDrumVel(uint8_t code) {
 		code = DRUM_VEL_MAX;
 
 	dato32_reg.field.drum_vel = dato32.field.drum_vel = code; // velocity can be changed on limit switches
-	dato32_valid = FALSE;
+	dato32_valid = false;
 	updateIndicator();
 }
 
@@ -251,7 +251,7 @@ void gpo_drumVelDec() {
 void gpo_setCurrentIndex(size_t index) {
 	current_index = index < CURRENT_CODES ?  index : CURRENT_CODES - 1;
 	dato32_reg.field.current_code = dato32.field.current_code = current_codes[current_index];
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 void gpo_setPulseWidth(uint8_t value) {
@@ -261,7 +261,7 @@ void gpo_setPulseWidth(uint8_t value) {
 		value = 99;
 
 	dato32_reg.field.pulse_width = dato32.field.pulse_width = value;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 void gpo_setPulseRatio(uint8_t value) {
@@ -271,7 +271,7 @@ void gpo_setPulseRatio(uint8_t value) {
 		value = 32;
 
 	dato32_reg.field.pulse_ratio = dato32.field.pulse_ratio = value;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 void gpo_setVoltageLevel(uint8_t code) {
@@ -279,20 +279,20 @@ void gpo_setVoltageLevel(uint8_t code) {
 		code = 1;
 
 	dato32_reg.field.low_hv_ena = dato32.field.low_hv_ena = code;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 void gpo_disableVDP() {
 	dato32_reg.field.hv_ena = dato32.field.hv_ena = 0;
 	dato32_reg.field.drum_state = dato32.field.drum_state = DRUM_DIS;
 	dato32_reg.field.pump_ena = dato32.field.pump_ena = 0;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 // return 1 - stop request
-int gpo_setVoltageEnable(BOOL value) {
-	value = value ? TRUE : FALSE;
-	BOOL ena = dato32.field.hv_ena ? TRUE : FALSE;
+int gpo_setVoltageEnable(bool value) {
+	value = value ? true : false;
+	bool ena = dato32.field.hv_ena ? true : false;
 
 	if (value == ena)
 		return 0;
@@ -300,15 +300,15 @@ int gpo_setVoltageEnable(BOOL value) {
 	if (value) {
 		if (getDrumEnable(dato32.data) && dato32.field.pump_ena) {
 			dato32_reg.field.hv_ena = dato32.field.hv_ena = 1;
-			dato32_valid = FALSE;
+			dato32_valid = false;
 			updateIndicator();
 		}
 	}
 	else if (ena) { // Disable
 		dato32_reg.field.hv_ena = dato32.field.hv_ena = 0;
-		gpo_setDrumEnable(FALSE);
+		gpo_setDrumEnable(false);
 		dato32_reg.field.pump_ena = dato32.field.pump_ena = 0;
-		dato32_valid = FALSE;
+		dato32_valid = false;
 		updateIndicator();
 
 		return 1;
@@ -317,21 +317,21 @@ int gpo_setVoltageEnable(BOOL value) {
 	return 0;
 }
 
-void gpo_setVoltageEnableKey(BOOL value) {
+void gpo_setVoltageEnableKey(bool value) {
 	if (gpo_setVoltageEnable(value))
 		fpga_setSoftAlarm();
 }
 
 // return 1 - stop request
-int gpo_setPumpEnable(BOOL value) {
-	value = value ? TRUE : FALSE;
-	BOOL ena = dato32.field.pump_ena ? TRUE : FALSE;
+int gpo_setPumpEnable(bool value) {
+	value = value ? true : false;
+	bool ena = dato32.field.pump_ena ? true : false;
 
 	if (ena == value)
 		return 0;
 
 	dato32_reg.field.pump_ena = dato32.field.pump_ena = value;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 	updateIndicator();
 
 #ifdef STONE
@@ -341,22 +341,22 @@ int gpo_setPumpEnable(BOOL value) {
 #endif
 }
 
-void gpo_setPumpEnableKey(BOOL value) {
+void gpo_setPumpEnableKey(bool value) {
 	if (gpo_setPumpEnable(value))
 		fpga_setSoftAlarm();
 }
 
 void gpo_switchPumpKey() {
 	if (!cnc_isLocked())
-		dato32.field.pump_ena ? gpo_setPumpEnableKey(FALSE) : gpo_setPumpEnableKey(TRUE);
+		dato32.field.pump_ena ? gpo_setPumpEnableKey(false) : gpo_setPumpEnableKey(true);
 	else if (dato32.field.pump_ena)
-		gpo_setPumpEnableKey(FALSE);
+		gpo_setPumpEnableKey(false);
 }
 
-void gpo_setCenterEnable(BOOL value) {
-	value = value ? TRUE : FALSE;
+void gpo_setCenterEnable(bool value) {
+	value = value ? true : false;
 	dato32_reg.field.center_ena = dato32.field.center_ena = value;
-	dato32_valid = FALSE;
+	dato32_valid = false;
 }
 
 void gpo_readControls() {
@@ -386,7 +386,7 @@ void gpo_apply() {
 
 	fpga_setControls(dato32.data);
 	fpga_setPult(dato16.data);
-	dato32_valid = dato16_valid = TRUE;
+	dato32_valid = dato16_valid = true;
 
 	/*
 	{
@@ -406,7 +406,7 @@ void gpo_apply() {
 	*/
 }
 
-BOOL gpo_getValid() { return dato32_valid && dato16_valid; }
+bool gpo_getValid() { return dato32_valid && dato16_valid; }
 
 drum_state_t getDrumState(uint32_t value) {
 	const fpga_controls_t v = (fpga_controls_t)value;
@@ -418,7 +418,7 @@ drum_state_t getDrumState(uint32_t value) {
 	return state;
 }
 
-BOOL getDrumEnable(uint32_t value) {
+bool getDrumEnable(uint32_t value) {
 	drum_state_t state = getDrumState(value);
 	return state == DRUM_FWD || state == DRUM_REV;
 }
@@ -467,17 +467,17 @@ uint8_t getVoltageLevel(uint32_t value) {
 	const fpga_controls_t v = (fpga_controls_t)value;
 	return v.field.low_hv_ena;
 }
-BOOL getVoltageEnable(uint32_t value) {
+bool getVoltageEnable(uint32_t value) {
 	const fpga_controls_t v = (fpga_controls_t)value;
 	return v.field.hv_ena != 0;
 }
-BOOL getPumpEnable(uint32_t value) {
+bool getPumpEnable(uint32_t value) {
 	const fpga_controls_t v = (fpga_controls_t)value;
 	return v.field.pump_ena != 0;
 }
 
-BOOL gpo_getCncEnable() {
-	BOOL ena = dato32_valid && getDrumEnable(dato32.data) && dato32.field.pump_ena && dato32.field.current_code != 0 && dato32.field.hv_ena;
+bool gpo_getCncEnable() {
+	bool ena = dato32_valid && getDrumEnable(dato32.data) && dato32.field.pump_ena && dato32.field.current_code != 0 && dato32.field.hv_ena;
 #ifdef STONE
 	return ena;
 #else
@@ -485,12 +485,12 @@ BOOL gpo_getCncEnable() {
 #endif
 }
 
-BOOL gpo_isRun() {
+bool gpo_isRun() {
 	return dato32.field.hv_ena || dato32.field.pump_ena || dato32.field.drum_state == DRUM_FWD || dato32.field.drum_state == DRUM_REV;
 }
 
 // LIM SW MASK
-BOOL getWireControlEnable(uint16_t mask) {
+bool getWireControlEnable(uint16_t mask) {
 	const fpga_lim_switch_t m = (fpga_lim_switch_t)mask;
 	return m.field.wire_ctrl;
 }
@@ -498,7 +498,7 @@ BOOL getWireControlEnable(uint16_t mask) {
 static void updateLimSwMask(uint16_t mask) {
 	const fpga_lim_switch_t m = (fpga_lim_switch_t)mask;
 	dato16.field.wire_ctrl = m.field.wire_ctrl ? 1 : 0;
-	dato16_valid = FALSE;
+	dato16_valid = false;
 }
 
 void gpo_switchWireControl() {
@@ -508,7 +508,7 @@ void gpo_switchWireControl() {
 	updateLimSwMask(mask.data);
 }
 
-void gpo_setWireControlEnable(BOOL ena) {
+void gpo_setWireControlEnable(bool ena) {
 	fpga_lim_switch_t mask = (fpga_lim_switch_t)fpga_getLimSwMask();
 	mask.field.wire_ctrl = ena ? 1 : 0;
 	fpga_setLimSwMask(mask.data);
@@ -548,10 +548,10 @@ void fpga_init() {
 	gpo_setPulseRatio(7);
 	gpo_setPulseWidth(35);
 	gpo_setVoltageLevel(0);
-	gpo_setVoltageEnable(FALSE);
-	gpo_setPumpEnable(FALSE);
+	gpo_setVoltageEnable(false);
+	gpo_setPumpEnable(false);
 
-	gpo_setWireControlEnable(TRUE);
+	gpo_setWireControlEnable(true);
 	gpo_apply();
 
 	// Clear
@@ -559,16 +559,16 @@ void fpga_init() {
 	fpga_write_u16(LIMSW_FLAG>>1, 0xFFFF);
 
 	// ADC
-	fpga_setFeedbackEnable(FALSE); // ADC disabled
+	fpga_setFeedbackEnable(false); // ADC disabled
 
 //	uint32_t timeout = fpga_MsToPauseTicks(30e3);
 //	PRINTF("TO %d\n", (int)timeout); // 0.1 ms
 //	fpga_setTimeout( timeout ); // ms todo:uncomment
 
 	fpga_clearTimeout();
-	fpga_setSoftPermit(TRUE); // global run permit
+	fpga_setSoftPermit(true); // global run permit
 
-	cnc_enable = FALSE;
+	cnc_enable = false;
 	sem_reset();
 	soft_wdt_reset();
 }
@@ -583,16 +583,16 @@ void ind_test_task() {
 	static uint8_t cnt;
 	static uint32_t tic, toc;
 
-	static BOOL init = FALSE;
+	static bool init = false;
 	static uint16_t ind = 1, sig_out = 1;
 
 	if (!init) {
-		fpga_testEnable(TRUE);
+		fpga_testEnable(true);
 #ifdef DEBUG
-		BOOL ena = fpga_testEnabled();
+		bool ena = fpga_testEnabled();
 		PRINT("TEST ENA: %x\n", (int)ena);
 #endif
-		init = TRUE;
+		init = true;
 	}
 
 	toc = HAL_GetTick();
@@ -651,12 +651,12 @@ void pult_test_task() {
 		case 4: gpo_setDrumVel(5); break;
 		case 5: gpo_setDrumVel(6); break;
 		case 6: gpo_setDrumVel(7); break;
-		case 7: gpo_setPumpEnable(TRUE); break;
+		case 7: gpo_setPumpEnable(true); break;
 		case 8: gpo_setDrumState(DRUM_FWD); break;
 		case 9: gpo_setDrumState(DRUM_DIS); break;
 		case 10: gpo_setDrumState(DRUM_REV); break;
-		case 11: gpo_setWireControlEnable(TRUE); break;
-		case 12: gpo_setVoltageEnable(TRUE); break;
+		case 11: gpo_setWireControlEnable(true); break;
+		case 12: gpo_setVoltageEnable(true); break;
 		case 13: gpo_setVoltageLevel(1); break;
 		case 14: gpo_setPulseWidth(31); gpo_setPulseRatio(7); break;
 		case 15: gpo_setCurrentIndex(11); break;
@@ -664,10 +664,10 @@ void pult_test_task() {
 		case 16: gpo_setCurrentIndex(0); break;
 		case 17: gpo_setPulseWidth(36); gpo_setPulseRatio(8); break;
 		case 18: gpo_setVoltageLevel(0); break;
-		case 19: gpo_setVoltageEnable(FALSE); break;
-		case 20: gpo_setWireControlEnable(FALSE); break;
+		case 19: gpo_setVoltageEnable(false); break;
+		case 20: gpo_setWireControlEnable(false); break;
 		case 21: gpo_setDrumState(DRUM_DIS); break;
-		case 22: gpo_setPumpEnable(FALSE); break;
+		case 22: gpo_setPumpEnable(false); break;
 		case 23: gpo_setDrumVel(1); break;
 		default: break;
 		}

@@ -200,27 +200,27 @@ void fpga_setMotorDir(uint16_t dir);
 uint16_t fpga_getMotorDir();
 void fpga_setMotorDirSwap(uint8_t dir, uint8_t swap);
 void fpga_getMotorDirSwap(uint8_t* const dir, uint8_t* const swap);
-void fpga_setMotorOE(BOOL oe);
-BOOL fpga_getMotorOE();
+void fpga_setMotorOE(bool oe);
+bool fpga_getMotorOE();
 uint16_t fpga_getRun();
 uint8_t fpga_getWrreq();
-BOOL fpga_getWrRdy();
-BOOL fpga_getStop();
+bool fpga_getWrRdy();
+bool fpga_getStop();
 
-BOOL fpga_isTimeout();
+bool fpga_isTimeout();
 void fpga_clearTimeout();
 
 void fpga_setTimeout(uint32_t value);
 uint32_t fpga_getTimeout();
 
-void fpga_setTimeoutEnable(BOOL value);
-BOOL fpga_getTimeoutEnable();
+void fpga_setTimeoutEnable(bool value);
+bool fpga_getTimeoutEnable();
 
-void fpga_setSdOutEnable(BOOL value);
-BOOL fpga_getSdOutEnable();
+void fpga_setSdOutEnable(bool value);
+bool fpga_getSdOutEnable();
 
-void fpga_setSdEnable(BOOL value);
-BOOL fpga_getSdEnable();
+void fpga_setSdEnable(bool value);
+bool fpga_getSdEnable();
 
 void fpga_globalSnapshot();
 
@@ -246,7 +246,7 @@ uint16_t fpga_getStatus();
 void fpga_setIrqMask(uint16_t value);
 uint16_t fpga_getIrqMask();
 
-BOOL fpga_getSpiBusy();
+bool fpga_getSpiBusy();
 
 void fpga_setLimSwMask(uint16_t value);
 uint16_t fpga_getLimSwMask();
@@ -291,16 +291,16 @@ void fpga_setHighThld(uint16_t high);
 uint16_t fpga_getLowThld();
 uint16_t fpga_getHighThld();
 
-void fpga_setFeedbackEnable(BOOL ena);
-BOOL fpga_getFeedbackEnable();
-void fpga_setSoftPermit(BOOL ena);
-BOOL fpga_getSoftPermit();
+void fpga_setFeedbackEnable(bool ena);
+bool fpga_getFeedbackEnable();
+void fpga_setSoftPermit(bool ena);
+bool fpga_getSoftPermit();
 
 uint16_t fpga_getADCStatus();
-BOOL fpga_getPermit();
-BOOL fpga_getADCPermit();
-BOOL fpga_getCentered();
-BOOL fpga_getCenterHvOk();
+bool fpga_getPermit();
+bool fpga_getADCPermit();
+bool fpga_getCentered();
+bool fpga_getCenterHvOk();
 void fpga_clearCentered();
 
 typedef enum {FPGA_CENTER_MODE_OFF, FPGA_CENTER_MODE_FORWARD, FPGA_CENTER_MODE_REVERSE} FPGA_CENTER_MODE_T;
@@ -326,13 +326,13 @@ void fpga_init();
 
 void fpga_motorAbort();
 
-void fpga_testEnable(BOOL value);
-BOOL fpga_testEnabled();
+void fpga_testEnable(bool value);
+bool fpga_testEnabled();
 
 uint16_t fpga_readSemReg();
 void fpga_writeSemReg(uint16_t value);
 
-BOOL fpga_readOeReg();
-void fpga_writeOeReg(BOOL value);
+bool fpga_readOeReg();
+void fpga_writeOeReg(bool value);
 
 #endif /* INC_FPGA_H_ */

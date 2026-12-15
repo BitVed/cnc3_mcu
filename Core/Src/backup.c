@@ -195,14 +195,14 @@ void bkp_saveContextReg(cnc_context_t* const ctx) {
 	}
 }
 
-BOOL bkp_readContextSram(cnc_context_t* const ctx) {
+bool bkp_readContextSram(cnc_context_t* const ctx) {
 	for (int i = 0; i < CNC_CONTEX_SIZE32; i++)
 		ctx->data[i] = bkpSram_u32[i];
 
 	return ctx->field.backup_valid;
 }
 
-BOOL bkp_readContextReg(cnc_context_t* const ctx) {
+bool bkp_readContextReg(cnc_context_t* const ctx) {
 	for (int i = 0; i < CNC_CONTEX_SIZE32 && i < BKP_REG32_NUM; i++)
 		ctx->data[i] = HAL_RTCEx_BKUPRead(&hrtc, i);
 

@@ -9,7 +9,7 @@
 
 void printBytes(const uint8_t buf[], int N, int start_index, int len);
 
-bool diff_s32(int32_t a, int32_t b, int32_t* const result);
+int32_t diff_s32(int32_t a, int32_t b, bool* const error);
 
 uint8_t read_u8(const uint8_t buf[], const size_t N, size_t* const pos);
 uint8_t read_u8_ring(const uint8_t buf[], const size_t N, size_t* const pos);
@@ -36,16 +36,16 @@ void fpoint_swap(fpoint_t* const a, fpoint_t* const b);
 void iswap(int32_t* const a, int32_t* const b);
 void fswap(double* const a, double* const b);
 
-BOOL point_cmp(const point_t* const A, const point_t* const B);
-BOOL fpoint_cmp(const fpoint_t* const A, const fpoint_t* const B, const scale_t* const scale);
-BOOL ifpoint_cmp(const point_t* const iA, const fpoint_t* const fB, const scale_t* const scale);
+bool point_cmp(const point_t* const A, const point_t* const B);
+bool fpoint_cmp(const fpoint_t* const A, const fpoint_t* const B, const scale_t* const scale);
+bool ifpoint_cmp(const point_t* const iA, const fpoint_t* const fB, const scale_t* const scale);
 
 double length(int Ax, int Ay, int Bx, int By);
 double ilength(int32_t nx, int32_t ny);
 double length_fpoint(const fpoint_t* const A, const fpoint_t* const B);
 
-BOOL sign(int value);
-BOOL fsign(double value);
+bool sign(int value);
+bool fsign(double value);
 
 double rad2degree(double value);
 

@@ -44,19 +44,19 @@ typedef enum {ST_IDLE, ST_DIRECT, ST_CENTER, ST_READ, ST_SEGMENT, ST_WAIT, ST_PA
 static cnc_state_t state = ST_IDLE, state_old = ST_IDLE, state_reg = ST_IDLE; // current, print, restore
 
 static uint16_t status;
-static BOOL hv_enabled, fb_flag;
-static volatile BOOL run_req, stop_req, cancel_req, imit_ena;
+static bool hv_enabled, fb_flag;
+static volatile bool run_req, stop_req, cancel_req, imit_ena;
 
 static double T = T_DEFAULT_TICKS, T_reg = T_DEFAULT_TICKS; // ticks / mm
 static float T_cur = FLT_MAX; // clock / mm
 static uint32_t T_pause;
 
-static BOOL update_pos_req;
+static bool update_pos_req;
 static point_t mtr_pt, mtr_uv_pt;
 
 static cnc_param_t cnc_par; // ???
 
-static BOOL init;
+static bool init;
 static int init_cnt;
 
 static line_t line, uv_line;
@@ -64,14 +64,14 @@ static arc_t arc, uv_arc;
 static int N_reg = -1;
 static size_t step_id;
 
-static volatile BOOL rev_req;
-static BOOL rb_req, rb_ena, rev;
+static volatile bool rev_req;
+static bool rb_req, rb_ena, rev;
 static path_t rb_path;
 static double rb_len = ROLLBACK_DEFAULT;
 static unsigned rb_attempts = ROLLBACK_ATTEMPTS, rb_attempt;
 
-static BOOL fault;
-BOOL cnc_fault() { return fault || soft_wdt(); }
+static bool fault;
+bool cnc_fault() { return fault || soft_wdt(); }
 
 void cnc_clearDirectParam(cnc_param_t* const par) {
 	memset(par, 0, sizeof(cnc_param_t));
@@ -100,7 +100,7 @@ int32_t cnc_getParam(size_t index) {
 
 void cnc_recovery() {
 	if (state == ST_IDLE && direct_valid == 0x3f) {
-//		fpga_setRunEnable(FALSE); // don't need after fpga reset
+//		fpga_setRunEnable(false); // don't need after fpga reset
 		enc_disable();
 
 		mtr_pt.x = param_reg[0];
@@ -116,9 +116,9 @@ void cnc_recovery() {
 		enc_setXY(param_reg[4], param_reg[5]);
 
 		enc_enable();
-//		fpga_setRunEnable(TRUE);
+//		fpga_setRunEnable(true);
 
-		update_pos_req = TRUE;
+		update_pos_req = true;
 
 		PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
 	}
@@ -135,7 +135,7 @@ void cnc_reqG92() {
 		mtr_uv_pt.x = param_reg[2];
 		mtr_uv_pt.y = param_reg[3];
 
-		fpga_setSoftPermit(FALSE);
+		fpga_setSoftPermit(false);
 
 		fpga_setPos(0, param_reg[0]);
 		fpga_setPos(1, param_reg[1]);
@@ -147,7 +147,7 @@ void cnc_reqG92() {
 			enc_clearEncModeRegs();
 		}
 
-		fpga_setSoftPermit(TRUE);
+		fpga_setSoftPermit(true);
 
 		if (direct_valid == 0x3f) {
 			PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)param_reg[4], (int)param_reg[5]);
@@ -169,7 +169,7 @@ void cnc_reqG92_xyuv_enc(int32_t x, int32_t y, int32_t u, int32_t v, int32_t enc
 		mtr_uv_pt.x = u;
 		mtr_uv_pt.y = v;
 
-		fpga_setSoftPermit(FALSE);
+		fpga_setSoftPermit(false);
 
 		fpga_setPos(0, x);
 		fpga_setPos(1, y);
@@ -178,13 +178,13 @@ void cnc_reqG92_xyuv_enc(int32_t x, int32_t y, int32_t u, int32_t v, int32_t enc
 		enc_setXY(enc_x, enc_y);
 		enc_clearEncModeRegs();
 
-		fpga_setSoftPermit(TRUE);
+		fpga_setSoftPermit(true);
 
 		PRINT("G92_req (%d %d %d %d) ENC(%d %d)\n", (int)mtr_pt.x, (int)mtr_pt.y, (int)mtr_uv_pt.x, (int)mtr_uv_pt.y, (int)enc_x, (int)enc_y);
 	}
 }
 
-BOOL cnc_isDirectState() { return state == ST_DIRECT || state == ST_CENTER; }
+bool cnc_isDirectState() { return state == ST_DIRECT || state == ST_CENTER; }
 
 void cnc_reqG1() {
 	if (state == ST_IDLE && direct_valid == 0xff) {
@@ -250,7 +250,7 @@ void cnc_centerReq(const center_t* const pcenter) {
 		pa_clear();
 
 		if (center_init(pcenter) == 0) {
-			fpga_setMotorOE(TRUE);
+			fpga_setMotorOE(true);
 
 			if (center_next(&T_cur) == 0) {
 				state = ST_CENTER; // TODO: wait HV state
@@ -261,14 +261,14 @@ void cnc_centerReq(const center_t* const pcenter) {
 }
 
 // for recovery
-void cnc_enableUV(BOOL value) {
+void cnc_enableUV(bool value) {
 	value = value != 0 && state == ST_IDLE;
 
 	pa_enableUV(value);
 	uv_enableLHT(value);
 }
 
-BOOL cnc_uvEnabled() {
+bool cnc_uvEnabled() {
 	return pa_plane() == PLANE_XYUV && uv_valid();
 }
 
@@ -276,8 +276,8 @@ void cnc_state_reset() {
 	state = state_old = state_reg = ST_IDLE;
 	alarm_reset();
 	status = 0;
-	hv_enabled = fb_flag = FALSE;
-	run_req = stop_req = cancel_req = imit_ena = rev_req = update_pos_req = FALSE;
+	hv_enabled = fb_flag = false;
+	run_req = stop_req = cancel_req = imit_ena = rev_req = update_pos_req = false;
 
 	cnc_resetSpeed();
 	T_pause = 0;
@@ -290,7 +290,7 @@ void cnc_state_reset() {
 	N_reg = -1;
 	step_id = 0;
 
-	rb_req = rb_ena = rev = FALSE;
+	rb_req = rb_ena = rev = false;
 	path_clear(&rb_path);
 	rb_attempt = 0;
 
@@ -330,16 +330,16 @@ void cnc_reset() {
 	rb_attempts = ROLLBACK_ATTEMPTS;
 	T = T_reg = T_DEFAULT_TICKS;
 
-	init = FALSE;
+	init = false;
 	init_cnt = 0;
 	key_task_reset();
 }
 
-BOOL cnc_isRollback() { return rb_ena; }
-BOOL cnc_isReverse() { return rev; }
+bool cnc_isRollback() { return rb_ena; }
+bool cnc_isReverse() { return rev; }
 
 // motor must be stopped
-static void cnc_setRevForce(BOOL ena) {
+static void cnc_setRevForce(bool ena) {
 	rb_path.x = 0;
 	rb_path.y = 0;
 
@@ -350,25 +350,25 @@ static void cnc_setRevForce(BOOL ena) {
 	mtr_pt = ctx.pt;
 	mtr_uv_pt = ctx.uv_pt;
 
-	update_pos_req = TRUE;
+	update_pos_req = true;
 
 	pa_goto(ctx.str_num);
 }
 
 // Function change reverse bit
-// result: TRUE - request state = READ
-static BOOL cnc_setRev(BOOL ena) {
+// result: true - request state = READ
+static bool cnc_setRev(bool ena) {
 	ena = ena != 0;
 
 	if (rev ^ ena) { // Enable or disable
 		cnc_setRevForce(ena);
-		return TRUE;
+		return true;
 	}
 
 	rb_path.x = 0;
 	rb_path.y = 0;
 
-	return FALSE;
+	return false;
 }
 
 // Recovery
@@ -384,7 +384,7 @@ void cnc_goto(uint32_t str_num) {
 //		cnc_clear();
 	//	key_task_reset(); // ?
 
-		update_pos_req = TRUE; // init step_id
+		update_pos_req = true; // init step_id
 
 		state = ST_STOP;
 		state_reg = ST_READ; // init segment
@@ -393,7 +393,7 @@ void cnc_goto(uint32_t str_num) {
 		cnc_resetSpeed();
 		
 #ifdef SOFT_WDT
-		soft_wdt_enable(TRUE);
+		soft_wdt_enable(true);
 #endif
 
 		N_reg = pa_getStrNum();
@@ -406,8 +406,8 @@ void cnc_goto(uint32_t str_num) {
 	}
 }
 
-// return TRUE if state was changed
-static BOOL cnc_rb() {
+// return true if state was changed
+static bool cnc_rb() {
 	if (rb_ena) {
 		if ( steps_to_mm(rb_path.x, cnc_scaleX()) + steps_to_mm(rb_path.y, cnc_scaleY()) >= rb_len ) {
 			rb_path.x = rb_path.y = 0;
@@ -420,15 +420,15 @@ static BOOL cnc_rb() {
 				PRINT("RB Stop\n");
 				PRINT("ATT %d/%d\n", rb_attempt, rb_attempts);
 
-				rb_ena = FALSE;
+				rb_ena = false;
 				rb_attempt = 0;
 
-				cnc_setRevForce(FALSE);
-				fb_enableForce(TRUE);
+				cnc_setRevForce(false);
+				fb_enableForce(true);
 				fpga_clearTimeout();
 
 				state = ST_READ;
-				return TRUE;
+				return true;
 			}
 			else {
 				PRINT("ATT %d/%d\n", rb_attempt, rb_attempts);
@@ -438,24 +438,24 @@ static BOOL cnc_rb() {
 
 					fpga_setSoftAlarm();
 
-					rb_ena = FALSE;
+					rb_ena = false;
 					rb_attempt = 0;
 
-					cnc_setRevForce(FALSE);
-					fb_enableForce(TRUE);
+					cnc_setRevForce(false);
+					fb_enableForce(true);
 					fpga_clearTimeout();
 
 					state = ST_STOP;
 					state_reg = ST_READ;
-					rev_req = FALSE; // ?
+					rev_req = false; // ?
 
 					pid_clear();
 					cnc_resetSpeed();
 					
-					return TRUE;
+					return true;
 				}
 				else { // rollback continue
-//					cnc_setRevForce(TRUE);
+//					cnc_setRevForce(true);
 					PRINT("RB Continue\n");
 				}
 
@@ -464,39 +464,39 @@ static BOOL cnc_rb() {
 		}
 	}
 	else if (rb_req) {
-		rb_req = FALSE;
+		rb_req = false;
 
-		fb_enableForce(FALSE);
+		fb_enableForce(false);
 		fpga_clearTimeout();
 
-		rb_ena = TRUE; // rb_attempt != 0
+		rb_ena = true; // rb_attempt != 0
 		rb_attempt = 1;
 
-		cnc_setRevForce(TRUE);
+		cnc_setRevForce(true);
 
 		pid_clear();
 		cnc_resetSpeed();
 		
 		state = ST_READ;
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 void cnc_onAlarm() {
-	gpo_setVoltageEnable(FALSE);
-	gpo_setDrumEnable(FALSE);
-	gpo_setPumpEnable(FALSE);
+	gpo_setVoltageEnable(false);
+	gpo_setDrumEnable(false);
+	gpo_setPumpEnable(false);
 	gpo_store();
 
 	gpo_readControls();
-	gpo_setVoltageEnable(FALSE);
-//	gpo_setDrumEnableM(FALSE); // fpga auto
-	gpo_setPumpEnable(FALSE);
+	gpo_setVoltageEnable(false);
+//	gpo_setDrumEnableM(false); // fpga auto
+	gpo_setPumpEnable(false);
 	gpo_apply();
 
-	stop_req = TRUE;
+	stop_req = true;
 }
 
 void cnc_exit() {
@@ -511,10 +511,10 @@ void cnc_exit() {
 	fb_enableRestore();
 }
 
-BOOL cnc_isInit() { return init; };
-BOOL cnc_isLocked() { return alarm_isAlarm() || !init; };
-BOOL cnc_isNormal() { return alarm_isIdle() && init; };
-BOOL cnc_drumPermit() { return alarm_drumPermit() && init; }
+bool cnc_isInit() { return init; };
+bool cnc_isLocked() { return alarm_isAlarm() || !init; };
+bool cnc_isNormal() { return alarm_isIdle() && init; };
+bool cnc_drumPermit() { return alarm_drumPermit() && init; }
 
 static void motor_sm();
 
@@ -561,12 +561,12 @@ void cnc_task() {
 
 	// Enable CNC
 	// Drum's limit switches
-	BOOL fwd = (limsw_flags & LIM_FWD_MSK) != 0;
-	BOOL rev = (limsw_flags & LIM_REV_MSK) != 0;
+	bool fwd = (limsw_flags & LIM_FWD_MSK) != 0;
+	bool rev = (limsw_flags & LIM_REV_MSK) != 0;
 
 	// It has been USB link, drum limit switches are correct, no alarms
 	if  (gpo_cncEnabled() && !(fwd && rev) && !fault) {
-		init = TRUE;
+		init = true;
 		PRINT("CNC init\n");
 	}
 #ifdef DEBUG
@@ -606,7 +606,7 @@ void cnc_onFailure() {
 	center_reset();
 	cnc_exit();
 	
-	init = FALSE; // or reset all?
+	init = false; // or reset all?
 
 	alarm_onFailure();
 //	HAL_NVIC_SystemReset();
@@ -637,14 +637,14 @@ static void motor_sm() {
 	else
 		rb_req = cnc_run() && rb_req; // internal request (for test)
 
-	BOOL lock = cnc_isLocked(); // lock except drum's limit switches
+	bool lock = cnc_isLocked(); // lock except drum's limit switches
 
 	if (cancel_req) {
 		cnc_exit();
 		center_reset();
 	}
 	else if (stop_req) {
-		run_req = stop_req = FALSE;
+		run_req = stop_req = false;
 
 		pid_stop();
 		cnc_resetSpeed();
@@ -660,17 +660,17 @@ static void motor_sm() {
 			cnc_exit();
 	}
 	else if (lock)
-		run_req = FALSE; // clear, except a drum. CNC can start on drum's limit switches
+		run_req = false; // clear, except a drum. CNC can start on drum's limit switches
 
 	if (lock)
 		return;
 
 	switch (state) {
 	case ST_IDLE: {
-		soft_wdt_enable(FALSE); // soft watch dog timer works only at running
+		soft_wdt_enable(false); // soft watch dog timer works only at running
 
 		if (run_req) {
-			run_req = FALSE;
+			run_req = false;
 
 			gpo_apply();
 			fpga_motorAbort();
@@ -684,19 +684,19 @@ static void motor_sm() {
 			enc_clearEncModeRegs();
 
 //					if (rev_req) {
-//						rev_req = FALSE;
+//						rev_req = false;
 //						pa_switchRev();
 //					}
 
 			if (pa_init() == 0) { // OK
-				BOOL OK = pa_getGCmd(&cmd, NULL);
+				bool OK = pa_getGCmd(&cmd, NULL);
 				const char* s = pa_next();
 
 				if (OK && s && cmd.valid.flag.PCT && cmd.valid.flag.EoF) {
 					cnc_mtr_clear(); // set (0,0,0,0) coordinates
-//					fpga_setMotorOE(TRUE); // it's controlled from PC for test purpose
+//					fpga_setMotorOE(true); // it's controlled from PC for test purpose
 #ifdef SOFT_WDT
-					soft_wdt_enable(TRUE);
+					soft_wdt_enable(true);
 #endif
 					state = ST_READ;
 				}
@@ -734,10 +734,10 @@ static void motor_sm() {
 
 	case ST_STOP: // endless pause
 		if (run_req) {
-			run_req = FALSE;
+			run_req = false;
 
-			BOOL revChanged = cnc_setRev(rev_req);
-			rev_req = FALSE;
+			bool revChanged = cnc_setRev(rev_req);
+			rev_req = false;
 
 			if (revChanged)
 				state = ST_READ;
@@ -745,7 +745,7 @@ static void motor_sm() {
 				state = state_reg;
 
 			if (rev)
-				fb_enableForce(FALSE);
+				fb_enableForce(false);
 			else
 				fb_enableRestore();
 		}
@@ -775,7 +775,7 @@ static void motor_sm() {
 			T = T_reg;
 
 		if (cmd.valid.flag.PCT) {
-			step_write(0, 0, 0, TRUE, 0, 0);
+			step_write(0, 0, 0, true, 0, 0);
 			state = ST_END;
 			PRINT("END\n");
 		}
@@ -788,25 +788,31 @@ static void motor_sm() {
 					if (cmd.G == 0)
 						T = T_DEFAULT_TICKS;
 
-					line_init(&line, &gline.A, &gline.B, FALSE, cnc_step());
+					line_init(&line, &gline.A, &gline.B, false, cnc_step());
 
 					if (line.valid) {
 						if (rev)
 							line_swap(&line);
 
 						if (update_pos_req) {
-							BOOL is_last; // don't use
-							update_pos_req = FALSE;
+							bool is_last, error; // is_last does not use
+							update_pos_req = false;
 
 							if (pa_plane() == PLANE_XYUV) {
 								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
 								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
 								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-								step_id = line_getPos(&line, &xy_mm, &is_last);
+								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
 							}
 							else {
 								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								step_id = line_getPos(&line, &xy_mm, &is_last);
+								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
+							}
+
+							if (error) {
+								PRINT("Line getPos error\n");
+								state = ST_ERROR;
+								break;
 							}
 						}
 						else
@@ -818,7 +824,7 @@ static void motor_sm() {
 							else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
 								switch (cmd.G2) {
 								case 0: case 1:
-									line_init(&uv_line, &uv_gline.A, &uv_gline.B, FALSE, cnc_step());
+									line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
 									line_setStepRatio(&uv_line, line.length);
 
 									if (rev)
@@ -853,18 +859,24 @@ static void motor_sm() {
 							arc_swap(&arc);
 
 						if (update_pos_req) {
-							BOOL is_last; // don't use
-							update_pos_req = FALSE;
+							bool is_last, error; // is_last does not use
+							update_pos_req = false;
 
 							if (pa_plane() == PLANE_XYUV) {
 								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
 								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
 								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last);
+								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
 							}
 							else {
 								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last);
+								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
+							}
+
+							if (error) {
+								PRINT("Arc getPos error\n");
+								state = ST_ERROR;
+								break;
 							}
 						}
 						else
@@ -875,7 +887,7 @@ static void motor_sm() {
 						else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
 							switch (cmd.G2) {
 							case 1:
-								line_init(&uv_line, &uv_gline.A, &uv_gline.B, FALSE, cnc_step());
+								line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
 								line_setStepRatio(&uv_line, arc_length(&arc));
 
 								if (rev)
@@ -969,7 +981,8 @@ static void motor_sm() {
 			break; // fpga_mode is changed
 		else if ( step_ready() ) {
 			if ( !fb_isEnabled() || (fb_isEnabled() && hv_enabled && fb_flag) ) {
-				BOOL is_last[2] = {FALSE, FALSE}, valid[2] = {FALSE, FALSE};
+				bool is_last[2] = {false, false};
+				bool valid[2] = {false, false};
 				fpoint_t xy_mm = {0, 0}, uv_mm = {0, 0};
 				point_t next = {0, 0}, uv_next = {0, 0};
 				double t = 0, ts_xy = 0, ts_uv = 0;
@@ -978,8 +991,14 @@ static void motor_sm() {
 				size_t step_id_prev = step_id;
 
 				if (enc_isEncMode()) {
-					step_id = enc_recalc_pos(&mtr_pt, &mtr_uv_pt, &line, &arc, step_id, &is_last[0]);
+					bool error;
+					step_id = enc_recalc_pos(&mtr_pt, &mtr_uv_pt, &line, &arc, step_id, &is_last[0], &error);
 
+					if (error) {
+						PRINT("Enc recalc pos error\n");
+						state = ST_ERROR;
+						break;
+					}
 					if (is_last[0]) {
 						state = ST_WAIT;
 						break;
@@ -1110,16 +1129,20 @@ static void motor_sm() {
 	//				uv_next = uv_limit(uv_next);
 				}
 				else
-					valid[0] = valid[1] = FALSE;
+					valid[0] = valid[1] = false;
 
-				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
+				bool err_x, err_y, err_u, err_v;
+				int32_t nx = diff_s32(next.x, mtr_pt.x, &err_x);
+				int32_t ny = diff_s32(next.y, mtr_pt.y, &err_y);
+				int32_t nu = diff_s32(next.y, mtr_pt.y, &err_u);
+				int32_t nv = diff_s32(next.y, mtr_pt.y, &err_v);
 
-				if (valid[0] && (!diff_s32(next.x, mtr_pt.x, &nx) || !diff_s32(next.y, mtr_pt.y, &ny))) {
+				if (valid[0] && (err_x || err_y)) {
 					state = ST_ERROR;
 					break;
 				}
 
-				if (valid[1] && (!diff_s32(uv_next.x, mtr_uv_pt.x, &nu) || !diff_s32(uv_next.y, mtr_uv_pt.y, &nv))) {
+				if (valid[1] && (err_u || err_v)) {
 					state = ST_ERROR;
 					break;
 				}
@@ -1189,7 +1212,7 @@ static void motor_sm() {
 			if (T_pause) {
 				step_writePause(N_reg, T_pause);
 #ifdef DEBUG
-				BOOL run = !step_isStopped();
+				bool run = !step_isStopped();
 				double ms = fpga_pauseTicksToMs(T_pause);
 				int ms_int = (int)round(ms);
 
@@ -1211,7 +1234,7 @@ static void motor_sm() {
 
 	case ST_WAIT_BUTTON:
 		if (step_ready()) {
-			stop_req = TRUE;
+			stop_req = true;
 			state = ST_READ;
 		}
 		break;
@@ -1249,9 +1272,9 @@ static void motor_sm() {
 
 		// goto IDLE fpga_mode
 		if (state == ST_IDLE) {
-			gpo_setVoltageEnable(FALSE);
-			gpo_setDrumEnable(FALSE);
-			gpo_setPumpEnable(FALSE);
+			gpo_setVoltageEnable(false);
+			gpo_setDrumEnable(false);
+			gpo_setPumpEnable(false);
 			gpo_apply();
 		}
 	}
@@ -1263,17 +1286,17 @@ static void motor_sm() {
 }
 
 // Execute M-command
-BOOL m_changed = FALSE;
+bool m_changed = false;
 void cnc_applyMCmd() {
 	if (m_changed) {
-		m_changed = FALSE;
+		m_changed = false;
 		gpo_apply();
 	}
 }
 
-BOOL cnc_setMCmd(const gcmd_t* const cmd) {
+bool cnc_setMCmd(const gcmd_t* const cmd) {
 	if (cmd->valid.flag.M && !rev) {
-		m_changed = TRUE;
+		m_changed = true;
 
 #ifdef DEBUG
 		PRINT("M%d", gcmd_M(cmd));
@@ -1291,12 +1314,12 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 		switch ( gcmd_M(cmd) ) {
 		case 2: case 30:
 			state = ST_END;
-			step_write(0, 0, 0, TRUE, 0, 0);
+			step_write(0, 0, 0, true, 0, 0);
 			PRINT("END\n");
 			break;
 
 		case 0: // stop_req after frame finished
-			stop_req = TRUE;
+			stop_req = true;
 			break;
 
 		case 1: // wait button start if enable mode
@@ -1308,32 +1331,32 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 
 		case 40:
 			cnc_par.flags.pump_ena = 1;
-			gpo_setPumpEnable(TRUE);
+			gpo_setPumpEnable(true);
 			break;
 
 		case 41:
 			cnc_par.flags.pump_ena = 0;
-			gpo_setPumpEnable(FALSE);
+			gpo_setPumpEnable(false);
 			break;
 
 		case 82:
 			cnc_par.flags.drum_ena = 1;
-			gpo_setDrumEnable(TRUE);
+			gpo_setDrumEnable(true);
 			break;
 
 		case 83:
 			cnc_par.flags.drum_ena = 0;
-			gpo_setDrumEnable(FALSE);
+			gpo_setDrumEnable(false);
 			break;
 
 		case 84:
 			cnc_par.flags.hv_ena = 1;
-			gpo_setVoltageEnable(TRUE);
+			gpo_setVoltageEnable(true);
 			break;
 
 		case 85:
 			cnc_par.flags.hv_ena = 0;
-			gpo_setVoltageEnable(FALSE);
+			gpo_setVoltageEnable(false);
 			break;
 
 		case 100:
@@ -1346,14 +1369,14 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 		case 101:
 			if (cmd->valid.flag.P) {
 				uv_setT( gcmd_P(cmd) );
-				uv_enableLHT(TRUE);
+				uv_enableLHT(true);
 			}
 			break;
 			
 		case 102:
 			if (cmd->valid.flag.P) {
 				uv_setD( gcmd_P(cmd) );
-				uv_enableD(TRUE);
+				uv_enableD(true);
 			}
 
 			if (cmd->valid.flag.P && cmd->valid.flag.Q)
@@ -1399,13 +1422,13 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 			break;
 
 		case 108:						   
-				cnc_par.low_hv_ena = TRUE;
-				gpo_setVoltageLevel(TRUE);	
+				cnc_par.low_hv_ena = true;
+				gpo_setVoltageLevel(true);	
 			break;
 
 		case 109:						   
-				cnc_par.low_hv_ena = FALSE;
-				gpo_setVoltageLevel(FALSE);	
+				cnc_par.low_hv_ena = false;
+				gpo_setVoltageLevel(false);	
 			break;
 
 		case 110:
@@ -1415,14 +1438,14 @@ BOOL cnc_setMCmd(const gcmd_t* const cmd) {
 			break;
 
 		default:
-			return FALSE;
+			return false;
 		}
 
 		step_writeTaskId(N_reg);
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 void cnc_turnOff() {
@@ -1446,8 +1469,8 @@ void cnc_turnOff() {
 //static const char* get_string() { return cur_str; }
 
 int cnc_getState() { return (int)state; }
-BOOL cnc_isIdle() { return state == ST_IDLE; }
-BOOL cnc_isIdleStop() { return state == ST_IDLE || state == ST_STOP; }
+bool cnc_isIdle() { return state == ST_IDLE; }
+bool cnc_isIdleStop() { return state == ST_IDLE || state == ST_STOP; }
 
 void cnc_runReq() {
 #ifdef TEST_NUM
@@ -1455,7 +1478,7 @@ void cnc_runReq() {
 #else
 	run_req = !cnc_isLocked() && (state == ST_IDLE || state == ST_STOP || state == ST_WAIT_BUTTON);
 #endif
-	stop_req = FALSE;
+	stop_req = false;
 
 	if (run_req) {
 		bkp_clearContextReg();
@@ -1465,7 +1488,7 @@ void cnc_runReq() {
 
 void cnc_stopReq() {
 	stop_req = state != ST_IDLE && state != ST_STOP;
-	run_req = FALSE;
+	run_req = false;
 
 #ifdef DEBUG
 	if (stop_req)
@@ -1486,10 +1509,10 @@ void cnc_revReq() {
 	rev_req = state == ST_STOP;
 }
 
-BOOL cnc_run() { return state > ST_IDLE && state < ST_ERROR; }
-BOOL cnc_stop() { return state == ST_STOP; }
-BOOL cnc_pause() { return state == ST_PAUSE; }
-BOOL cnc_error() { return state >= ST_ERROR; }
+bool cnc_run() { return state > ST_IDLE && state < ST_ERROR; }
+bool cnc_stop() { return state == ST_STOP; }
+bool cnc_pause() { return state == ST_PAUSE; }
+bool cnc_error() { return state >= ST_ERROR; }
 
 // Rollback
 int cnc_setRollbackLength(float value) {

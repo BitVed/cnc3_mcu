@@ -7,9 +7,9 @@
 void alarm_reset();
 void alarm_sm(uint16_t limsw_flags);
 
-BOOL alarm_isAlarm();
-BOOL alarm_isIdle();
-BOOL alarm_drumPermit();
+bool alarm_isAlarm();
+bool alarm_isIdle();
+bool alarm_drumPermit();
 
 void alarm_onFailure();
 extern uint8_t cnc_ena;

@@ -8,7 +8,7 @@ void enc_clearFlags(uint8_t flags);
 uint8_t enc_flagsAutoClear();
 void enc_clear();
 uint16_t enc_getStatus();
-BOOL enc_getError();
+bool enc_getError();
 
 void enc_enable();
 void enc_disable();

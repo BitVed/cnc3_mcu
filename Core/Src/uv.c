@@ -7,20 +7,20 @@
 static double L = 0; // distance between top and bottom rollers, mm
 static double H = 0; // height from bottom roller to workpiece bottom (XY), mm
 static double T = 0; // workpiece thickness, mm
-static BOOL valid = FALSE;
+static bool valid = false;
 
 static AXIS_T D_axis = AXIS_Y; // roller plane
 static DIR_T D_dir = DIR_MINUS; // wire side
-static BOOL D_tilted_ena = FALSE; // wire side
+static bool D_tilted_ena = false; // wire side
 static double R = 0; // roller diameter, mm
-static BOOL D_valid = FALSE;
+static bool D_valid = false;
 
 int32_t u_max = (int32_t)INT32_MAX, u_min = (int32_t)INT32_MIN; // todo
 int32_t v_max = (int32_t)INT32_MAX, v_min = (int32_t)INT32_MIN;
 
 void uv_setL(double value) {
 	L = value > 0 ? value : 0;
-	valid = FALSE;
+	valid = false;
 #ifdef DEBUG
 	decimal_t x = float2fix(L);
 	PRINT("L=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
@@ -30,7 +30,7 @@ double uv_getL() { return L; }
 
 void uv_setH(double value) {
 	H = value > 0 ? value : 0;
-	valid = FALSE;
+	valid = false;
 #ifdef DEBUG
 	decimal_t x = float2fix(H);
 	PRINT("H=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
@@ -40,7 +40,7 @@ double uv_getH() { return H; }
 
 void uv_setT(double value) {
 	T = value > 0 ? value : 0;
-	valid = FALSE;
+	valid = false;
 #ifdef DEBUG
 	decimal_t x = float2fix(T);
 	PRINT("T=%s%d.%03d\n", x.sign ? "-" : "", x.value, x.rem);
@@ -50,27 +50,27 @@ double uv_getT() { return T; }
 
 void uv_clearLHT() {
 	L = H = T = 0;
-	valid = FALSE;
+	valid = false;
 }
 
 void uv_clearD() {
 	D_axis = AXIS_Y;
 	D_dir = DIR_MINUS;
-	D_tilted_ena = FALSE;
+	D_tilted_ena = false;
 	R = 0;
-	D_valid = FALSE;
+	D_valid = false;
 }
 
-BOOL uv_enableLHT(BOOL ena) {
+bool uv_enableLHT(bool ena) {
 #ifndef STONE
 	if (ena != 0 && L > 0 && H > 0 && T > 0 && H + T < L)
-		valid = TRUE;
+		valid = true;
 	else
 		uv_clearLHT();
 
 	PRINT("LHT:%x\n", valid);
 #else
-	valid = FALSE;
+	valid = false;
 #endif
 	return valid;
 }
@@ -89,17 +89,17 @@ void uv_defaultParam() {
 	R = UV_D + UV_WIRE_D / 2; // diameter + half of wire diameter
 	D_axis = AXIS_Y;
 	D_dir = DIR_MINUS;
-	D_tilted_ena = FALSE;
+	D_tilted_ena = false;
 
 #ifndef STONE
-	valid = TRUE;
-	D_valid = FALSE;
+	valid = true;
+	D_valid = false;
 #else
-	valid = D_valid = FALSE;
+	valid = D_valid = false;
 #endif
 }
 
-BOOL uv_valid() { return valid; }
+bool uv_valid() { return valid; }
 
 // This is a formula of a line. It gets 2 points (x,z) and returns the x coordinate for arbitrary z
 static double line_xz(double x0, double x1, double z0, double z1, double z) {
@@ -201,7 +201,7 @@ void uv_tb() {
 	uv_setL( 190 );
 	uv_setH( 50 );
 	uv_setT( 30 );
-	uv_enableLHT(TRUE);
+	uv_enableLHT(true);
 
 //	fpoint_t XY = {3, 0};
 //	fpoint_t UV = {5.368, 0};
@@ -237,33 +237,33 @@ void uv_tb() {
 void uv_setD( double dia ) { R = 0.5 * dia; }
 double uv_getD() { return 2 * R; }
 
-void uv_setDAxis( BOOL axis ) { D_axis = axis != 0; }
+void uv_setDAxis( bool axis ) { D_axis = axis != 0; }
 AXIS_T uv_getDAxis() { return D_axis; }
 
 void uv_setDDir(DIR_T dir) { D_dir = dir != 0; }
 DIR_T uv_getDDir() { return D_dir; }
 
-void uv_enableDTilted(BOOL ena) { D_tilted_ena = ena != 0; }
-BOOL uv_D_tiltedEna() { return valid && D_valid && D_tilted_ena; }
+void uv_enableDTilted(bool ena) { D_tilted_ena = ena != 0; }
+bool uv_D_tiltedEna() { return valid && D_valid && D_tilted_ena; }
 
-BOOL uv_enableD(BOOL ena) {
+bool uv_enableD(bool ena) {
 #ifndef STONE
 	if (ena != 0 && R >= (UV_D_MIN / 2) && R <= (UV_D_MAX / 2) && (D_axis == AXIS_X || D_axis == AXIS_Y))
-		D_valid = TRUE;
+		D_valid = true;
 	else
 		uv_clearD();
 
 	PRINT("Roller:%x\n", D_valid);
 #else
-	D_valid = FALSE;
+	D_valid = false;
 #endif
 	return D_valid;
 }
 
-BOOL uv_D_ena() { return valid && D_valid; }
+bool uv_D_ena() { return valid && D_valid; }
 
 fpoint_t roller_error_Y(const double* const p_dU, const double* const p_dV) {
-	static BOOL sign_dU, sign_dV;
+	static bool sign_dU, sign_dV;
 	static double dU, dV, L2, a, b;
 	static fpoint_t err;
 

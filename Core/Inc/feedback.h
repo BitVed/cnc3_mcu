@@ -37,11 +37,11 @@ void fb_reset();
 
 void fb_enableRestore();
 
-void fb_enableForce(BOOL value);
-void fb_enable(BOOL value);
+void fb_enableForce(bool value);
+void fb_enable(bool value);
 
-BOOL fb_isEnabledForce();
-BOOL fb_isEnabled();
+bool fb_isEnabledForce();
+bool fb_isEnabled();
 
 void fb_setThld(uint16_t low, uint16_t high);
 void fb_setThld_Volt(double low, double high);

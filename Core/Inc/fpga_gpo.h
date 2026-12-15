@@ -86,13 +86,13 @@ void gpo_setDrumStateReg(drum_state_t state);
 void gpo_setDrumStateIf(drum_state_t state);
 void gpo_setDrumForward();
 void gpo_setDrumReverse();
-int gpo_setDrumEnable(BOOL ena);
-void gpo_setDrumEnableKey(BOOL ena);
+int gpo_setDrumEnable(bool ena);
+void gpo_setDrumEnableKey(bool ena);
 void gpo_switchDrumKey();
 void gpo_switchDrumDir();
 
 drum_state_t gpo_getDrumState();
-BOOL gpo_getDrumEnable();
+bool gpo_getDrumEnable();
 
 void gpo_setDrumVel(uint8_t code);
 uint8_t gpo_getDrumVel();
@@ -105,39 +105,39 @@ void gpo_setPulseWidth(uint8_t value);
 void gpo_setPulseRatio(uint8_t value);
 
 void gpo_setVoltageLevel(uint8_t code);
-int gpo_setVoltageEnable(BOOL value);
-void gpo_setVoltageEnableKey(BOOL value);
+int gpo_setVoltageEnable(bool value);
+void gpo_setVoltageEnableKey(bool value);
 
-int gpo_setPumpEnable(BOOL value);
-void gpo_setPumpEnableKey(BOOL value);
+int gpo_setPumpEnable(bool value);
+void gpo_setPumpEnableKey(bool value);
 void gpo_switchPumpKey();
-void gpo_setCenterEnable(BOOL value);
+void gpo_setCenterEnable(bool value);
 
 void gpo_readControls();
 void gpo_apply();
-BOOL gpo_getValid();
+bool gpo_getValid();
 
-BOOL gpo_getCncEnable();
+bool gpo_getCncEnable();
 
-BOOL gpo_isRun();
+bool gpo_isRun();
 
 drum_state_t getDrumState(uint32_t value);
-BOOL getDrumEnable(uint32_t value);
+bool getDrumEnable(uint32_t value);
 uint8_t getDrumVel(uint32_t value);
 size_t getCurrentIndex(uint32_t value);
 uint8_t getPulseRatio(uint32_t value);
 uint8_t getPulseWidth(uint32_t value);
 uint8_t getVoltageLevel(uint32_t value);
-BOOL getVoltageEnable(uint32_t value);
-BOOL getPumpEnable(uint32_t value);
+bool getVoltageEnable(uint32_t value);
+bool getPumpEnable(uint32_t value);
 
 // LIM SW MASK
-BOOL getWireControlEnable(uint16_t mask);
+bool getWireControlEnable(uint16_t mask);
 void gpo_switchWireControl();
-void gpo_setWireControlEnable(BOOL ena);
+void gpo_setWireControlEnable(bool ena);
 void gpo_setLimSwMask(uint16_t set, uint16_t clear);
 
-void gpo_cncEnable(BOOL value);
-BOOL gpo_cncEnabled();
+void gpo_cncEnable(bool value);
+bool gpo_cncEnabled();
 
 #endif /* INC_FPGA_GPO_H_ */

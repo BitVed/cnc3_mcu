@@ -10,13 +10,13 @@
 #include "cnc_param.h"
 #include "cnc_func.h"
 
-static BOOL wait_gap = TRUE, acc_req = TRUE, i_ena;
+static bool wait_gap = true, acc_req = true, i_ena;
 static float F0 = 0, F = 0; // mm / clock
 
 // Reset speed regulator
 void pid_clear() {
-	wait_gap = acc_req = TRUE;
-	i_ena = FALSE;
+	wait_gap = acc_req = true;
+	i_ena = false;
 	F0 = F = 0;
 	mavg_clear();
 
@@ -26,7 +26,7 @@ void pid_clear() {
 // Stop on drum limit switches
 void pid_stop() {
 	if (i_ena) {
-		wait_gap = acc_req = TRUE;
+		wait_gap = acc_req = true;
 		F0 = F = 0;
 		PRINT("PID:stop\n");
 	}
@@ -58,7 +58,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 
 	if (wait_gap) {
 		if (err > 0)
-			wait_gap = FALSE;
+			wait_gap = false;
 		else {
 			PRINT("PID:wait\n");
 			return -1;
@@ -74,7 +74,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 	Fmax = 1 / Tnom;
 
 	if (err < 0) {
-		acc_req = FALSE;
+		acc_req = false;
 		dF = cnc_pidFbDec() * err;
 	}
 	else {
@@ -88,13 +88,13 @@ float pid(uint16_t adc, float Tnom, float dL) {
 
 	// Almost shortcut or needed acceleration. Don't work
 	if (i_ena && (Fp < F_MIN || Fp > F_MAX)) {
-		i_ena = FALSE;
+		i_ena = false;
 		mavg_clear();
 
 		Fp = velocity(F, dF, dL); // Recalculate
 	}
 
-	BOOL overspeed = Fp > Fmax;
+	bool overspeed = Fp > Fmax;
 	if (overspeed)
 		Fp = Fmax;
 
@@ -105,7 +105,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 
 	if (i_ena && acc_req) {
 		if (Tp < Ti) { // Ti is correct here
-			acc_req = FALSE; // End of acceleration
+			acc_req = false; // End of acceleration
 			T = Ti;
 			F = 1 / T;
 		}
@@ -116,7 +116,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 	}
 	else {
 		if (i_ena || (mavg_ready( MS_TO_TICK(5000) ) && Ti < Tp)) { // The speed has reached maximum and become smaller than average
-			i_ena = TRUE;
+			i_ena = true;
 			Fi = 1 / Ti;
 			F = (Fi + Fp) / 2;
 
@@ -134,7 +134,7 @@ float pid(uint16_t adc, float Tnom, float dL) {
 	}
 
 	if (overspeed)
-		acc_req = FALSE;
+		acc_req = false;
 
 	if (!acc_req)
 		mavg_add(T); // or Tp
