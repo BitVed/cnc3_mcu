@@ -14,7 +14,6 @@ typedef struct {
 	fpoint_t A, B;
 	double dx, dy;
 	double c;
-	double k, b, k_rev, b_rev;
 	double length, step;
 } line_t;
 
@@ -22,7 +21,7 @@ void gline_clear(gline_t* const gline);
 
 void line_clear(line_t* const line);
 void line_init(line_t* const line, const fpoint_t* const A, const fpoint_t* const B, bool reverse, double step);
-void line_setStepRatio(line_t* const line, double base_length);
+bool line_setStepRatio(line_t* const line, double base_length);
 void line_swap(line_t* const line);
 size_t line_setPoint(const line_t* const line, point_t* pt);
 bool line_empty(const line_t* const line);

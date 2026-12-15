@@ -825,7 +825,11 @@ static void motor_sm() {
 								switch (cmd.G2) {
 								case 0: case 1:
 									line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
-									line_setStepRatio(&uv_line, line.length);
+									if (!line_setStepRatio(&uv_line, line.length)) {
+										PRINT("UV line setStepRatio error\n");
+										state = ST_ERROR;
+										break;
+									}
 
 									if (rev)
 										line_swap(&uv_line);
@@ -888,7 +892,11 @@ static void motor_sm() {
 							switch (cmd.G2) {
 							case 1:
 								line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
-								line_setStepRatio(&uv_line, arc_length(&arc));
+								if (!line_setStepRatio(&uv_line, arc_length(&arc))) {
+									PRINT("UV line setStepRatio error\n");
+									state = ST_ERROR;
+									break;
+								}
 
 								if (rev)
 									line_swap(&uv_line);
@@ -991,7 +999,7 @@ static void motor_sm() {
 				size_t step_id_prev = step_id;
 
 				if (enc_isEncMode()) {
-					bool error;
+					bool error = false;
 					step_id = enc_recalc_pos(&mtr_pt, &mtr_uv_pt, &line, &arc, step_id, &is_last[0], &error);
 
 					if (error) {
@@ -1131,20 +1139,28 @@ static void motor_sm() {
 				else
 					valid[0] = valid[1] = false;
 
-				bool err_x, err_y, err_u, err_v;
-				int32_t nx = diff_s32(next.x, mtr_pt.x, &err_x);
-				int32_t ny = diff_s32(next.y, mtr_pt.y, &err_y);
-				int32_t nu = diff_s32(uv_next.x, mtr_uv_pt.x, &err_u);
-				int32_t nv = diff_s32(uv_next.y, mtr_uv_pt.y, &err_v);
+				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
 
-				if (valid[0] && (err_x || err_y)) {
-					state = ST_ERROR;
-					break;
+				if (valid[0]) {
+					bool err_x, err_y;
+					nx = diff_s32(next.x, mtr_pt.x, &err_x);
+					ny = diff_s32(next.y, mtr_pt.y, &err_y);
+
+					if (err_x || err_y) {
+						state = ST_ERROR;
+						break;
+					}
 				}
 
-				if (valid[1] && (err_u || err_v)) {
-					state = ST_ERROR;
-					break;
+				if (valid[1]) {
+					bool err_u, err_v;
+					nu = diff_s32(uv_next.x, mtr_uv_pt.x, &err_u);
+					nv = diff_s32(uv_next.y, mtr_uv_pt.y, &err_v);
+
+					if (err_u || err_v) {
+						state = ST_ERROR;
+						break;
+					}
 				}
 
 	//			double ts_xy = ilength(nx, ny) * t;

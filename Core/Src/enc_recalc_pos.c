@@ -67,6 +67,9 @@ size_t enc_recalc_pos(
 	static int32_t pos_x, pos_x_enc, pos_y, pos_y_enc, enc_x, enc_y;
 	static int32_t d_enc_x, d_enc_y, d_pos_x_enc, d_pos_y_enc, dx, dy;
 
+	if (error) *error = false;
+	if (is_last) *is_last = false;
+
 	enc_flags = enc_flagsAutoClear(); // triggered encoders
 
 	// An encoder has a new value - recalculate step_id
@@ -82,6 +85,11 @@ size_t enc_recalc_pos(
 		bool error_x = false, error_y = false;
 		dx = diff_s32(pos_x, pos_x_enc, &error_x); // Should be 0 for a slow stepper motor
 		dy = diff_s32(pos_y, pos_y_enc, &error_y);
+
+		if (error_x || error_y) {
+			if (error) *error = true;
+			return step_id;
+		}
 
 		enc_x = enc_getX();
 		enc_y = enc_getY();

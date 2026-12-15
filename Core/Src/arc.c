@@ -401,7 +401,7 @@ size_t arc_getPos(const arc_t* const arc, const fpoint_t* const pt, const scale_
 
 	if (!arc || !pt || !scale || !is_last) {
 		if (error) *error = true;
-		*is_last = true;
+		if (is_last) *is_last = true;
 		return 0;
 	}
 

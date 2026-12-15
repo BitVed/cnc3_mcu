@@ -18,45 +18,49 @@ void line_clear(line_t* const line) {
 	memset(line, 0, sizeof(line_t));
 }
 
-// k = dy / dx
-// b = c / dx
 void line_init(line_t* const pLine, const fpoint_t* const pA, const fpoint_t* const pB, bool reverse, double step) {
-	if (reverse) {
-		pLine->A = *pB;
-		pLine->B = *pA;
-	}
-	else {
-		pLine->A = *pA;
-		pLine->B = *pB;
-	}
+    const fpoint_t A = reverse ? *pB : *pA;
+    const fpoint_t B = reverse ? *pA : *pB;
 
-	pLine->dx = pLine->B.x - pLine->A.x;
-	pLine->dy = pLine->B.y - pLine->A.y;
+    const double dx = B.x - A.x;
+    const double dy = B.y - A.y;
+
+    *pLine = (line_t){
+        .valid = true,
+        .A = A,
+        .B = B,
+
+        .dx = dx,
+        .dy = dy,
+        .c = B.x * A.y - A.x * B.y,
+
+        .length = sqrt(dx * dx + dy * dy),
+        .step = step < STEP_MIN ? STEP_MIN : step
+    };
 
 //	if (!reverse) // for 45 degrees reverse movement alone same trajectory
 //		line->lead_axis = abs(line->dx) >= abs(line->dy) ? AXIS_X : AXIS_Y;
 //	else
 //		line->lead_axis = abs(line->dx) > abs(line->dy) ? AXIS_X : AXIS_Y;
-
-	pLine->c = pLine->B.x * pLine->A.y - pLine->A.x * pLine->B.y;
-
-	// TODO: check dx == 0, k == 0, dy == 0
-	pLine->k = pLine->dy / pLine->dx;
-	pLine->b = pLine->c / pLine->dx;
-
-	pLine->k_rev = 1.0 / pLine->k;
-	pLine->b_rev = -pLine->c / pLine->dy;
-
-	pLine->length = sqrt(pLine->dx * pLine->dx + pLine->dy * pLine->dy);
-
-	pLine->step = step < STEP_MIN ? STEP_MIN : step;
-
-	pLine->valid = true;
 }
 
-void line_setStepRatio(line_t* const line, double base_length) {
-	double k = line->length / base_length;
-	line->step *= k;
+//void line_setStepRatio(line_t* const line, double base_length) {
+//	double k = line->length / base_length;
+//	line->step *= k;
+//}
+
+bool line_setStepRatio(line_t* const line, double base_length) {
+	if (!line->valid || !isfinite(base_length) || base_length <= 0.0)
+		return false;
+
+	const double k = line->length / base_length;
+	const double step = line->step * k;
+
+	if (!isfinite(step) || step < 0.0 || (line->length > 0.0 && step == 0.0))
+		return false;
+
+	line->step = step;
+	return true;
 }
 
 bool line_empty(const line_t* const line) { return !line->valid; }
@@ -72,12 +76,20 @@ double line_x(const line_t* const line, const double y) {
 	return (-line->c + line->dx * y) / line->dy;
 }
 
+//void line_swap(line_t* const line) {
+//	double step = line->step;
+//	fpoint_t A = line->A;
+//	fpoint_t B = line->B;
+//	line_init(line, &A, &B, true, 1);
+//	line->step = step;
+//}
+
 void line_swap(line_t* const line) {
-	double step = line->step;
-	fpoint_t A = line->A;
-	fpoint_t B = line->B;
-	line_init(line, &A, &B, true, 1);
-	line->step = step;
+    fpoint_swap(&line->A, &line->B);
+
+    line->dx = -line->dx;
+    line->dy = -line->dy;
+    line->c = -line->c;
 }
 
 //fpoint_t line_next_point(const line_t* const line, const fpoint_t* const cur_pt, double step) {
@@ -151,7 +163,7 @@ size_t line_getPos(const line_t* const line, const fpoint_t* const pt, bool* con
 
 	if (!line || !pt || !is_last) {
 		if (error) *error = true;
-		*is_last = true;
+		if (is_last) *is_last = true;
 		return 0;
 	}
 
@@ -303,7 +315,7 @@ void line_test() {
 	for (int k = 0; k < 20; k++) {
 		fpoint_print(&pt);
 		size_t i = line_getPos(&line, &pt, &is_last, &error);
-		PRINT("Line idx: %d last: %x\n", i, is_last, error);
+		PRINT("Line idx: %u last: %u error: %u\n", (unsigned)i, (unsigned)is_last, (unsigned)error);
 
 		pt.x++;
 	}
