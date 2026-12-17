@@ -35,7 +35,16 @@ uint64_t fpga_read_u48(uint16_t index) {
     return ((uint64_t)hi << 32) | lo;
 }
 
-void fpga_write_u16(uint16_t index, uint16_t data) { BANK1_U16[index] = data; }
+void fpga_write_u16(uint16_t index, uint16_t data) {
+	BANK1_U16[index] = data;
+
+	// Both the settings command and raw USB register writes pass here
+	if (index == (SD_OE >> 1))
+		step_setSdMode((data & 1) != 0); // store FPGA step-dir mode in the software variable
+	else if (index == (FPGA_RESET >> 1) && (data & 1))
+		step_setSdMode(false);
+}
+
 void fpga_write_s16(uint16_t index, int16_t data) { BANK1_S16[index] = data; }
 void fpga_write_u32(uint16_t index, uint32_t data) { BANK1_U32[index] = data; }
 void fpga_write_s32(uint16_t index, int32_t data) { BANK1_S32[index] = data; }

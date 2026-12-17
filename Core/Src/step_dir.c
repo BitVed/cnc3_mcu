@@ -12,16 +12,20 @@
 volatile bool imit_ena;
 volatile uint32_t T_min = T_MIN_DEFAULT, T_max = T_MAX_DEFAULT;
 
-void step_abort() { fpga_motorAbort(); }
+static volatile bool sd_mode;
 
-void step_reset() {
+void step_setSdMode(bool enabled) { sd_mode = enabled; }
+
+void step_abort(void) { fpga_motorAbort(); }
+
+void step_reset(void) {
 	imit_ena = false;
 	T_min = T_MIN_DEFAULT;
 	T_max = T_MAX_DEFAULT;
 	step_abort();
 }
 
-bool step_ready() {
+bool step_ready(void) {
 #ifdef IMIT_FIFO_ENABLE
 	return !imit_fifo_full() && fpga_getReady();
 #else
@@ -29,7 +33,7 @@ bool step_ready() {
 #endif
 }
 
-bool step_isStopped() {
+bool step_isStopped(void) {
 	uint16_t res = fpga_getRun();
 	return res == 0;
 }
@@ -46,7 +50,7 @@ bool step_getImitEna() {
 #endif
 }
 
-void read_imit_fifo_task() {
+void read_imit_fifo_task(void) {
 #ifdef IMIT_FIFO_ENABLE
 	static motor_t* m;
 
@@ -130,25 +134,20 @@ void step_write(uint32_t str_num, bool frame_sync, AXIS_T axis, bool fin, int32_
 //	}
 }
 
-bool step_write_reg(unsigned i, double ts, int32_t N) {
-	if (i < MTR_NUM && N) {
-		double period = round( fabs(ts / (double)N) );
+static bool step_write_reg(unsigned i, double ts, int32_t N, bool sd) {
+    if (i >= MTR_NUM || N == 0)
+        return false;
 
-		if (period > (double)UINT32_MAX)
-			period = UINT32_MAX;
-		else if (period <= 0)
-			period = 0;
+    double period = round(fabs(ts / (double)N));
+    if (sd) period -= 1.0; // pls_gen.sv reloads after the zero count
 
-		uint32_t T = (uint32_t)period;
+    const uint32_t lo = sd ? SD_T_MIN : T_min;
+    const uint32_t hi = sd ? SD_T_MAX : T_max;
 
-		T = MAX(T, T_min);
-		T = MIN(T, T_max);
+    const uint32_t T = period <= lo ? lo : (period >= hi ? hi : (uint32_t)period);
 
-		fpga_step((uint8_t)i, N, T);
-		return true;
-	}
-
-	return false;
+    fpga_step((uint8_t)i, N, T);
+    return true;
 }
 
 //void step_write_req(uint32_t str_num) {
@@ -157,16 +156,29 @@ bool step_write_reg(unsigned i, double ts, int32_t N) {
 //}
 
 void step_writeXYUV(uint32_t str_num, double ts, int32_t Nx, int32_t Ny, int32_t Nu, int32_t Nv) {
-	uint8_t wrreq = step_write_reg(0, ts, Nx) ? 1 : 0;
+    if (!isfinite(ts))
+        return;
 
-	if (step_write_reg(1, ts, Ny)) wrreq |= 2;
-	if (step_write_reg(2, ts, Nu)) wrreq |= 4;
-	if (step_write_reg(3, ts, Nv)) wrreq |= 8;
+    const bool sd = sd_mode;
 
-	if (wrreq) {
-		fpga_setTaskID(str_num);
-		fpga_write_u16(MTR_WRREQ>>1, wrreq);
-	}
+    if (sd) {
+        // If any axis reaches the FPGA limit, stretch the common interval
+        const double n_xy = fmax(fabs((double)Nx), fabs((double)Ny));
+        const double n_uv = fmax(fabs((double)Nu), fabs((double)Nv));
+
+        ts = fmax(fabs(ts), fmax(n_xy, n_uv) * (SD_T_MIN + 1.0));
+    }
+
+    uint8_t wrreq = step_write_reg(0, ts, Nx, sd) ? 1 : 0;
+
+    if (step_write_reg(1, ts, Ny, sd)) wrreq |= 2;
+    if (step_write_reg(2, ts, Nu, sd)) wrreq |= 4;
+    if (step_write_reg(3, ts, Nv, sd)) wrreq |= 8;
+
+    if (wrreq) {
+        fpga_setTaskID(str_num);
+        fpga_write_u16(MTR_WRREQ >> 1, wrreq);
+    }
 }
 
 //void step_writeXY(uint32_t str_num, uint32_t ts, int32_t Nx, int32_t Ny) {
@@ -187,7 +199,7 @@ void step_setPos(int str_num, const point_t* const pt, const point_t* const uv_p
 }
 
 // stop FPGA and read context
-context_t step_getContext() {
+context_t step_getContext(void) {
 	context_t ctx;
 	fpga_setSoftPermit(false);
 	ctx.str_num = fpga_getTaskID();
@@ -199,7 +211,7 @@ context_t step_getContext() {
 	return ctx;
 }
 
-void step_clear() {
+void step_clear(void) {
 	fpga_setSoftPermit(false);
 
 	for (int i = 0; i < 4; i++) {
@@ -222,8 +234,8 @@ void step_setTmax(uint32_t T) {
 	T_max = MAX(T, T_min);
 }
 
-uint32_t step_Tmin() { return T_min; }
-uint32_t step_Tmax() { return T_max; }
+uint32_t step_Tmin(void) { return sd_mode ? SD_T_MIN : T_min; }
+uint32_t step_Tmax(void) { return sd_mode ? SD_T_MAX : T_max; }
 
 //static double F_reg = 0; // mm / clock
 //static int32_t nx_reg, ny_reg, nu_reg, nv_reg;
