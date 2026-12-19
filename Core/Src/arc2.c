@@ -149,17 +149,13 @@ double arc_project(const arc2_t* const a, fpoint_t point, const scale_t* const s
 	if (d > a->delta)
 		d = d - a->delta < full_turn - d ? a->delta : 0;
 
-	if (a->is_circle) {
-		const double tol = 0.51 * hypot(1 / scale->x, 1 / scale->y);
-
-		if (hypot(point.x - a->A.x, point.y - a->A.y) <= tol)
-			d = previous_k > 0.5 ? full_turn : 0;
-	}
+	if (a->is_circle && fpoint_cmp(&point, &a->A, scale))
+	    d = previous_k > 0.5 ? full_turn : 0;
 
 	return d / a->delta;
 }
 
-static bool add_span(const arc2_t *a, arc_span_t *spans, unsigned index, double k) {
+static bool add_span(const arc2_t* const a, arc_span_t* const spans, unsigned index, double k) {
 	if (index >= ARC_MAX_SPANS)
 		return false;
 
@@ -174,7 +170,7 @@ static bool add_span(const arc2_t *a, arc_span_t *spans, unsigned index, double 
 	return isfinite(s->end.x) && isfinite(s->end.y);
 }
 
-unsigned arc_buildSpans(const arc2_t *a, arc_span_t spans[ARC_MAX_SPANS]) {
+unsigned arc_buildSpans(const arc2_t* const a, arc_span_t spans[ARC_MAX_SPANS]) {
 	if (!(a->delta > 0 && a->delta <= full_turn))
 		return 0;
 
