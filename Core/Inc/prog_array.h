@@ -4,8 +4,8 @@
 #include "my_types.h"
 #include "defines.h"
 #include "gcode.h"
-#include "line.h"
-#include "arc.h"
+#include "line2.h"
+#include "arc2.h"
 
 #define PA_SIZE (512 * 1024)
 //#define PA_TEST
@@ -53,7 +53,7 @@ const char* pa_next();
 const char* pa_prev();
 
 bool pa_getGCmd(gcmd_t* const cmd, int* const G);
-bool pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc);
+bool pa_getSegment(gcmd_t* const cmd, gline2_t* const gline, gline2_t* const uv_gline, garc2_t* const garc, garc2_t* const uv_garc);
 
 PLANE_T pa_plane();
 void pa_enableUV(bool value);

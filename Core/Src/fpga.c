@@ -8,7 +8,7 @@
 
 #include "fpga.h"
 #include "defines.h"
-#include "line.h"
+#include "line2.h"
 #include "cnc_task.h"
 #include "imit_fifo.h"
 

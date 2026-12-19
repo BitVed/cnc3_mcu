@@ -134,6 +134,78 @@ void step_write(uint32_t str_num, bool frame_sync, AXIS_T axis, bool fin, int32_
 //	}
 }
 
+/* G-code only. Validate all four periods before touching the FPGA.
+   Centering, touch and manual moves keep their original interface. */
+bool step_writeBlock(uint32_t str_num, double ticks, point_t xy, point_t uv, AXIS_T lead) {
+	if (!isfinite(ticks) || ticks <= 0)
+		return false;
+
+	const bool sd = sd_mode;
+	const double min_period = sd ? SD_T_MIN + 1.0 : (double)T_min;
+	const double max_reload = sd ? SD_T_MAX : T_max;
+	const int32_t n[4] = {xy.x, xy.y, uv.x, uv.y};
+	uint32_t reload[4];
+	uint16_t mask = 0;
+
+	for (unsigned i = 0; i < 4; ++i) {
+		if (n[i] == INT32_MIN)
+			return false;
+
+		if (n[i]) {
+			mask |= (uint16_t)(1U << i);
+			ticks = fmax(ticks, fabs((double)n[i]) * min_period);
+		}
+	}
+
+	if (!mask)
+		return false;
+
+	/* MOTORS means independent rounding for arcs, XYUV and corrections. */
+	AXIS_T follower = MOTORS;
+	if (lead != MOTORS) {
+		if ((lead != AXIS_X && lead != AXIS_Y) || uv.x || uv.y)
+			return false;
+
+		follower = lead == AXIS_X ? AXIS_Y : AXIS_X;
+		const double count = fabs((double)n[lead]);
+
+		if (count == 0 || fabs((double)n[follower]) > count)
+			return false;
+
+		/* Use the actual lead period, including the hardware minimum. */
+		ticks = count * ceil(ticks / count);
+	}
+
+	for (unsigned i = 0; i < 4; i++) {
+		if (!n[i])
+			continue;
+
+		const double count = fabs((double)n[i]);
+		double period = ceil(ticks / count);
+		/* One constant period per axis. The follower must release the
+		common start before the next lead period is due. */
+		if (i == (unsigned)follower && period * count > ticks)
+			period -= 1.0;
+
+		if (period < min_period)
+			return false;
+
+		if (sd) period -= 1.0; // the counter includes zero
+		if (period > max_reload)
+			return false;
+
+		reload[i] = (uint32_t)period;
+	}
+
+	for (unsigned i = 0; i < 4; i++) {
+		if (n[i]) fpga_step((uint8_t)i, n[i], reload[i]);
+	}
+
+	fpga_setTaskID(str_num);
+	fpga_write_u16(MTR_WRREQ >> 1, mask);
+	return true;
+}
+
 static bool step_write_reg(unsigned i, double ts, int32_t N, bool sd) {
     if (i >= MTR_NUM || N == 0)
         return false;

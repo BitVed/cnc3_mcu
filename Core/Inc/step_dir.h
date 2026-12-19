@@ -27,6 +27,8 @@ void step_writeTaskId(uint32_t str_num);
 void step_write(uint32_t str_num, bool frame_sync, AXIS_T axis, bool fin, int32_t N, uint32_t T);
 //bool step_write_reg(unsigned index, double ts, int32_t N);
 void step_write_req(uint32_t str_num);
+
+bool step_writeBlock(uint32_t str_num, double ticks, point_t xy, point_t uv, AXIS_T lead);
 void step_writeXYUV(uint32_t str_num, double ts, int32_t Nx, int32_t Ny, int32_t Nu, int32_t Nv);
 //void step_writeXY(uint32_t str_num, uint32_t ts, int32_t Nx, int32_t Ny);
 void step_setPos(int str_num, const point_t* const pt, const point_t* const uv_pt);

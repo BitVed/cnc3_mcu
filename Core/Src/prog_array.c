@@ -275,7 +275,7 @@ bool pa_getGCmd(gcmd_t* const cmd, int* const G) {
  *  note: don't miss G0, G1, G2, G3 (no modality)
  * only M commands can be in one frame together
  */
-bool pa_getSegment(gcmd_t* const cmd, gline_t* const gline, gline_t* const uv_gline, garc_t* const garc, garc_t* const uv_garc) {
+bool pa_getSegment(gcmd_t* const cmd, gline2_t* const gline, gline2_t* const uv_gline, garc2_t* const garc, garc2_t* const uv_garc) {
 	static gcmd_t cmd_prev;
 	static fpoint_t A, A2, B, B2, C, C2;
 
@@ -442,8 +442,8 @@ void pa_print() {
 // Print current segment
 void pa_printSegment() {
 	static gcmd_t cmd;
-	static gline_t gline, uv_gline;
-	static garc_t garc, uv_garc;
+	static gline2_t gline, uv_gline;
+	static garc2_t garc, uv_garc;
 
 	gcmd_clear(&cmd);
 
@@ -496,25 +496,34 @@ void pa_test() {
 		PRINT("%d.%03d\n", x.value, x.rem);
 	}
 
-	{
-		line_t line;
-		line_init(&line, 10, 20, 30, 40, false);
-		line_print(&line);
-	}
+//	{
+//		line_t line;
+//		line_init(&line, 10, 20, 30, 40, false);
+//		line_print(&line);
+//	}
+//
+//	{
+//		arc_t arc;
+//		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, false);
+//		arc_print(&arc);
+//
+//		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, true);
+//		arc_print(&arc);
+//
+//		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, false);
+//		arc_print(&arc);
+//
+//		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, true);
+//		arc_print(&arc);
+//	}
 
 	{
-		arc_t arc;
-		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, false);
-		arc_print(&arc);
-
-		arc_initCenter(&arc, 10, 10, 30, 10, 20, 10, true);
-		arc_print(&arc);
-
-		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, false);
-		arc_print(&arc);
-
-		arc_initCenter(&arc, 10, 10, 20, 20, 20, 10, true);
-		arc_print(&arc);
+		gline_t line = {.valid = true, .A = {10,20}, .B = {30,40}};
+		garc_t arc = {.flag.valid = 1, .A = {10,10}, .B = {30,10}, .C = {20,10}};
+		gline_print(&line);
+		garc_print(&arc);
+		arc.flag.ccw = 1;
+		garc_print(&arc);
 	}
 
 	int N = 0;

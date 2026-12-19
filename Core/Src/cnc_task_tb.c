@@ -13,8 +13,8 @@
 
 #include "cnc_task.h"
 #include "key_task.h"
-#include "line.h"
-#include "arc.h"
+#include "line2.h"
+#include "arc2.h"
 #include "fpga.h"
 #include "fpga_gpo.h"
 #include "controls.h"
@@ -236,49 +236,75 @@ void cnc_task_tb() {
 	cnc_runReq();
 }
 
-bool cnc_test_rev() {
-	static arc_t arc;
-	static line_t uv_line;
-	const double step = 1;
-	const fpoint_t A = {10,0}, B = {25,15}, C = {25,0};
+//bool cnc_test_rev() {
+//	static arc_t arc;
+//	static line_t uv_line;
+//	const double step = 1;
+//	const fpoint_t A = {10,0}, B = {25,15}, C = {25,0};
+//
+//	uv_setL( 150 );
+//	uv_setH( 50 );
+//	uv_setT( 30 );
+//	uv_enableLHT(true);
+//
+//	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
+//	line_init(&uv_line, &A, &B, false, step);
+//	line_setStepRatio(&uv_line, arc_length(&arc));
+//
+//	bool is_last, error, valid;
+//	size_t step_id = 3108;
+//
+//	fpoint_t xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
+//	fpoint_t uv_mm = line_getPoint(&uv_line, step_id, &is_last, &valid);
+//
+//	fpoint_t mtr_mm = uv_XY_to_motors(&xy_mm, &uv_mm);
+//	fpoint_t mtr_uv_mm = uv_UV_to_motors(&xy_mm, &uv_mm);
+//
+//	// Reverse
+//	// Read and init
+//	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
+//	line_init(&uv_line, &A, &B, false, step);
+//	line_setStepRatio(&uv_line, arc_length(&arc));
+//
+//	arc_swap(&arc);
+//	line_swap(&uv_line);
+//
+//	fpoint_t xy_mm2 = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
+//	step_id = arc_getPos(&arc, &xy_mm2, cnc_scaleXY(), &is_last, &error);
+//
+//	fpoint_t rev_xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
+//	fpoint_t rev_uv_mm = line_getPoint(&uv_line, step_id, &is_last, &valid);
+//
+//	fpoint_t rev_mtr_mm = uv_XY_to_motors(&rev_xy_mm, &rev_uv_mm);
+//	fpoint_t rev_mtr_uv_mm = uv_UV_to_motors(&rev_xy_mm, &rev_uv_mm);
+//
+//	return rev_mtr_mm.x == mtr_mm.x && rev_mtr_uv_mm.x == mtr_uv_mm.x;
+//}
 
-	uv_setL( 150 );
-	uv_setH( 50 );
-	uv_setT( 30 );
-	uv_enableLHT(true);
+bool cnc_test_rev(void) {
+	const fpoint_t A = {10, 0}, B = {25, 15}, C = {25, 0};
+	const garc2_t input = {.flag.valid = 1, .A = A, .B = B, .C = C};
+	arc2_t arc;
+	line2_t line;
 
-	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
-	line_init(&uv_line, &A, &B, false, step);
-	line_setStepRatio(&uv_line, arc_length(&arc));
+	if (arc_initCenter(&arc, &input, cnc_scaleXY()) != ARC_READY)
+		return false;
 
-	bool is_last, error, valid;
-	size_t step_id = 3108;
+	line_init(&line, A, B);
+	const double k = 0.37;
+	fpoint_t xy = arc_pointAt(&arc, k);
+	fpoint_t uv = line_pointAt(&line, k);
 
-	fpoint_t xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
-	fpoint_t uv_mm = line_getPoint(&uv_line, step_id, &is_last, &valid);
+	arc_reverse(&arc);
+	line_init(&line, B, A);
 
-	fpoint_t mtr_mm = uv_XY_to_motors(&xy_mm, &uv_mm);
-	fpoint_t mtr_uv_mm = uv_UV_to_motors(&xy_mm, &uv_mm);
+	double back = arc_project(&arc, xy, cnc_scaleXY(), 0);
+	fpoint_t xy_back = arc_pointAt(&arc, back);
+	fpoint_t uv_back = line_pointAt(&line, back);
 
-	// Reverse
-	// Read and init
-	arc_initCenter(&arc, &A, &B, &C, false, step, cnc_scaleXY());
-	line_init(&uv_line, &A, &B, false, step);
-	line_setStepRatio(&uv_line, arc_length(&arc));
-
-	arc_swap(&arc);
-	line_swap(&uv_line);
-
-	fpoint_t xy_mm2 = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-	step_id = arc_getPos(&arc, &xy_mm2, cnc_scaleXY(), &is_last, &error);
-
-	fpoint_t rev_xy_mm = arc_getPoint(&arc, step_id, &is_last, &valid);
-	fpoint_t rev_uv_mm = line_getPoint(&uv_line, step_id, &is_last, &valid);
-
-	fpoint_t rev_mtr_mm = uv_XY_to_motors(&rev_xy_mm, &rev_uv_mm);
-	fpoint_t rev_mtr_uv_mm = uv_UV_to_motors(&rev_xy_mm, &rev_uv_mm);
-
-	return rev_mtr_mm.x == mtr_mm.x && rev_mtr_uv_mm.x == mtr_uv_mm.x;
+	return	fabs(back - (1 - k)) < 1e-10 &&
+			hypot(xy_back.x - xy.x, xy_back.y - xy.y) < 1e-8 &&
+			hypot(uv_back.x - uv.x, uv_back.y - uv.y) < 1e-8;
 }
 
 int32_t ms_to_tick(double value) {

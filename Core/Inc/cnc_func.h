@@ -27,4 +27,6 @@ double iflength(int32_t nx, int32_t ny);
 float speed_range(float value);
 double T_range(double value);
 
+bool double_to_int32_checked(double value, int32_t* const result);
+
 #endif /* INC_CNC_FUNC_H_ */

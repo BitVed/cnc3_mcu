@@ -2,7 +2,7 @@
 #define INC_IMIT_FIFO_H_
 
 #include "my_types.h"
-#include "line.h"
+#include "line2.h"
 #include "rx_buf.h"
 
 #define IMIT_BUF_SIZE ((DATA_SIZE / 12) * 12 * 2) // double buffering

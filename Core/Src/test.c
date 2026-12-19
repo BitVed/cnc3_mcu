@@ -11,7 +11,7 @@
 #include "step_dir.h"
 #include "cnc_func.h"
 #include "uv.h"
-#include "line.h"
+#include "line2.h"
 #include "feedback.h"
 
 void test() {

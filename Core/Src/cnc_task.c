@@ -11,11 +11,12 @@
 #include "cnc_task.h"
 #include "cnc_task_ext.h"
 #include "alarm_sm.h"
+#include "axis_interp.h"
 #include "enc_recalc_pos.h"
 
 #include "key_task.h"
-#include "line.h"
-#include "arc.h"
+#include "line2.h"
+#include "arc2.h"
 #include "fpga.h"
 #include "fpga_gpo.h"
 #include "controls.h"
@@ -59,10 +60,16 @@ static cnc_param_t cnc_par; // ???
 static bool init;
 static int init_cnt;
 
-static line_t line, uv_line;
-static arc_t arc, uv_arc;
 static int N_reg = -1;
-static size_t step_id;
+static axis_plan_t plan;
+static axis_cursor_t cursor;
+static axis_block_t block;
+static axis_result_t axis_status;
+static double block_ticks;
+
+//static line_t line, uv_line;
+//static arc_t arc, uv_arc;
+//static size_t step_id;
 
 static volatile bool rev_req;
 static bool rb_req, rb_ena, rev;
@@ -283,12 +290,19 @@ void cnc_state_reset() {
 	T_pause = 0;
 
 	cnc_clearDirectParam(&cnc_par);
-	line_clear(&line);
-	line_clear(&uv_line);
-	arc_clear(&arc);
-	arc_clear(&uv_arc);
-	N_reg = -1;
-	step_id = 0;
+
+    N_reg = -1;
+    plan = (axis_plan_t){0};
+    cursor = (axis_cursor_t){0};
+    block = (axis_block_t){0};
+    axis_status = AXIS_DONE;
+    block_ticks = 0;
+
+//	line_clear(&line);
+//	line_clear(&uv_line);
+//	arc_clear(&arc);
+//	arc_clear(&uv_arc);
+//	step_id = 0;
 
 	rb_req = rb_ena = rev = false;
 	path_clear(&rb_path);
@@ -384,7 +398,7 @@ void cnc_goto(uint32_t str_num) {
 //		cnc_clear();
 	//	key_task_reset(); // ?
 
-		update_pos_req = true; // init step_id
+		update_pos_req = true; // project position when the segment is read
 
 		state = ST_STOP;
 		state_reg = ST_READ; // init segment
@@ -753,18 +767,25 @@ static void motor_sm() {
 
 	case ST_READ: // Read frame
 	{
-		static gline_t gline, uv_gline;
-		static garc_t garc, uv_garc;
+//		static gline_t gline, uv_gline;
+//		static garc_t garc, uv_garc;
+//
+//		line_clear(&line); // clear last
+//		line_clear(&uv_line);
+//		arc_clear(&arc);
+//		arc_clear(&uv_arc);
+//
+//		if (!pa_getSegment(&cmd, &gline, &uv_gline, &garc, &uv_garc)) {
+//			state = ST_ERROR;
+//			break;
+//		}
 
-		line_clear(&line); // clear last
-		line_clear(&uv_line);
-		arc_clear(&arc);
-		arc_clear(&uv_arc);
+        static axis_input_t lower, upper;
 
-		if (!pa_getSegment(&cmd, &gline, &uv_gline, &garc, &uv_garc)) {
-			state = ST_ERROR;
-			break;
-		}
+        if (!pa_getSegment(&cmd, &lower.line, &upper.line, &lower.arc, &upper.arc)) {
+            state = ST_ERROR;
+            break;
+        }
 
 		N_reg = pa_getStrNum(); // for context
 
@@ -783,142 +804,175 @@ static void motor_sm() {
 			cnc_setMCmd(&cmd);
 		else if (cmd.valid.flag.G) {
 			switch (cmd.G) {
-			case 0: case 1:
-				if (gline.valid) {
-					if (cmd.G == 0)
-						T = T_DEFAULT_TICKS;
+				case 0: case 1: case 2: case 3: {
+					const bool taper = pa_plane() == PLANE_XYUV;
 
-					line_init(&line, &gline.A, &gline.B, false, cnc_step());
+					if (!taper && pa_plane() != PLANE_XY)
+						break;
 
-					if (line.valid) {
-						if (rev)
-							line_swap(&line);
+					if (taper && !cmd.valid.flag.G2)
+						break;
 
-						if (update_pos_req) {
-							bool is_last, error; // is_last does not use
-							update_pos_req = false;
+					if (cmd.G == 0) T = T_DEFAULT_TICKS;
 
-							if (pa_plane() == PLANE_XYUV) {
-								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
-								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
-							}
-							else {
-								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
-							}
+					const axis_config_t config = {
+						.step_mm = cnc_step(), .xy = *cnc_scaleXY(),
+						.uv = *cnc_scaleUV(), .reverse = rev
+					};
 
-							if (error) {
-								PRINT("Line getPos error\n");
-								state = ST_ERROR;
-								break;
-							}
-						}
-						else
-							step_id = 0;
+					block = (axis_block_t){0};
+					block_ticks = 0;
 
-						if (!line_isPoint(&line, cnc_scaleXY())) {
-							if (pa_plane() == PLANE_XY)
-								state = ST_SEGMENT;
-							else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
-								switch (cmd.G2) {
-								case 0: case 1:
-									line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
-									if (!line_setStepRatio(&uv_line, line.length)) {
-										PRINT("UV line setStepRatio error\n");
-										state = ST_ERROR;
-										break;
-									}
+					axis_status = axis_init(&plan, &cursor, &config, &lower, taper ? &upper : NULL);
 
-									if (rev)
-										line_swap(&uv_line);
+					if (axis_status == AXIS_READY && update_pos_req)
+						axis_status = axis_seek(&plan, &cursor, mtr_pt, mtr_uv_pt);
 
-									state = ST_SEGMENT;
-									break;
-								case 2: case 3:
-									arc_initCenter(&uv_arc, &uv_garc.A, &uv_garc.B, &uv_garc.C, uv_garc.flag.ccw, cnc_step(), cnc_scaleUV());
-									arc_setStepRatio(&uv_arc, line.length);
+					update_pos_req = false;
+					if (axis_status == AXIS_READY)
+						state = ST_SEGMENT;
+					else if (axis_status != AXIS_DONE)
+						state = ST_ERROR;
 
-									if (rev)
-										arc_swap(&uv_arc);
-
-									state = ST_SEGMENT;
-									break;
-								default:
-									break;
-								}
-							}
-						}
-					}
+					break;
 				}
-				break;
 
-			case 2: case 3:
-				if (garc.flag.valid && !garc.flag.R) {
-					arc_initCenter(&arc, &garc.A, &garc.B, &garc.C, garc.flag.ccw, cnc_step(), cnc_scaleXY());
-
-					if (arc.flag.valid && !arc.flag.empty) {
-						if (rev)
-							arc_swap(&arc);
-
-						if (update_pos_req) {
-							bool is_last, error; // is_last does not use
-							update_pos_req = false;
-
-							if (pa_plane() == PLANE_XYUV) {
-								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
-								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
-								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
-							}
-							else {
-								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
-								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
-							}
-
-							if (error) {
-								PRINT("Arc getPos error\n");
-								state = ST_ERROR;
-								break;
-							}
-						}
-						else
-							step_id = 0;
-
-						if (pa_plane() == PLANE_XY)
-							state = ST_SEGMENT;
-						else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
-							switch (cmd.G2) {
-							case 1:
-								line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
-								if (!line_setStepRatio(&uv_line, arc_length(&arc))) {
-									PRINT("UV line setStepRatio error\n");
-									state = ST_ERROR;
-									break;
-								}
-
-								if (rev)
-									line_swap(&uv_line);
-
-								state = ST_SEGMENT;
-								break;
-							case 2: case 3:
-								arc_initCenter(&uv_arc, &uv_garc.A, &uv_garc.B, &uv_garc.C, uv_garc.flag.ccw, cnc_step(), cnc_scaleUV());
-								arc_setStepRatio(&uv_arc, arc_length(&arc));
-
-								if (rev)
-									arc_swap(&uv_arc);
-
-								state = ST_SEGMENT;
-								break;
-							default:
-								break;
-							}
-						}
-					}
-				}
-				break;
+//			case 0: case 1:
+//				if (gline.valid) {
+//					if (cmd.G == 0)
+//						T = T_DEFAULT_TICKS;
+//
+//					line_init(&line, &gline.A, &gline.B, false, cnc_step());
+//
+//					if (line.valid) {
+//						if (rev)
+//							line_swap(&line);
+//
+//						if (update_pos_req) {
+//							bool is_last, error; // is_last does not use
+//							update_pos_req = false;
+//
+//							if (pa_plane() == PLANE_XYUV) {
+//								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
+//								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
+//								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
+//								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
+//							}
+//							else {
+//								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
+//								step_id = line_getPos(&line, &xy_mm, &is_last, &error);
+//							}
+//
+//							if (error) {
+//								PRINT("Line getPos error\n");
+//								state = ST_ERROR;
+//								break;
+//							}
+//						}
+//						else
+//							step_id = 0;
+//
+//						if (!line_isPoint(&line, cnc_scaleXY())) {
+//							if (pa_plane() == PLANE_XY)
+//								state = ST_SEGMENT;
+//							else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
+//								switch (cmd.G2) {
+//								case 0: case 1:
+//									line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
+//									if (!line_setStepRatio(&uv_line, line.length)) {
+//										PRINT("UV line setStepRatio error\n");
+//										state = ST_ERROR;
+//										break;
+//									}
+//
+//									if (rev)
+//										line_swap(&uv_line);
+//
+//									state = ST_SEGMENT;
+//									break;
+//								case 2: case 3:
+//									arc_initCenter(&uv_arc, &uv_garc.A, &uv_garc.B, &uv_garc.C, uv_garc.flag.ccw, cnc_step(), cnc_scaleUV());
+//									arc_setStepRatio(&uv_arc, line.length);
+//
+//									if (rev)
+//										arc_swap(&uv_arc);
+//
+//									state = ST_SEGMENT;
+//									break;
+//								default:
+//									break;
+//								}
+//							}
+//						}
+//					}
+//				}
+//				break;
+//
+//			case 2: case 3:
+//				if (garc.flag.valid && !garc.flag.R) {
+//					arc_initCenter(&arc, &garc.A, &garc.B, &garc.C, garc.flag.ccw, cnc_step(), cnc_scaleXY());
+//
+//					if (arc.flag.valid && !arc.flag.empty) {
+//						if (rev)
+//							arc_swap(&arc);
+//
+//						if (update_pos_req) {
+//							bool is_last, error; // is_last does not use
+//							update_pos_req = false;
+//
+//							if (pa_plane() == PLANE_XYUV) {
+//								fpoint_t mtr_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
+//								fpoint_t mtr_uv_mm = steps_to_fpoint_mm(&mtr_uv_pt, cnc_scaleUV());
+//								fpoint_t xy_mm = uv_motors_to_XY(&mtr_mm, &mtr_uv_mm);
+//								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
+//							}
+//							else {
+//								fpoint_t xy_mm = steps_to_fpoint_mm(&mtr_pt, cnc_scaleXY());
+//								step_id = arc_getPos(&arc, &xy_mm, cnc_scaleXY(), &is_last, &error);
+//							}
+//
+//							if (error) {
+//								PRINT("Arc getPos error\n");
+//								state = ST_ERROR;
+//								break;
+//							}
+//						}
+//						else
+//							step_id = 0;
+//
+//						if (pa_plane() == PLANE_XY)
+//							state = ST_SEGMENT;
+//						else if (pa_plane() == PLANE_XYUV && cmd.valid.flag.G2) {
+//							switch (cmd.G2) {
+//							case 1:
+//								line_init(&uv_line, &uv_gline.A, &uv_gline.B, false, cnc_step());
+//								if (!line_setStepRatio(&uv_line, arc_length(&arc))) {
+//									PRINT("UV line setStepRatio error\n");
+//									state = ST_ERROR;
+//									break;
+//								}
+//
+//								if (rev)
+//									line_swap(&uv_line);
+//
+//								state = ST_SEGMENT;
+//								break;
+//							case 2: case 3:
+//								arc_initCenter(&uv_arc, &uv_garc.A, &uv_garc.B, &uv_garc.C, uv_garc.flag.ccw, cnc_step(), cnc_scaleUV());
+//								arc_setStepRatio(&uv_arc, arc_length(&arc));
+//
+//								if (rev)
+//									arc_swap(&uv_arc);
+//
+//								state = ST_SEGMENT;
+//								break;
+//							default:
+//								break;
+//							}
+//						}
+//					}
+//				}
+//				break;
 
 			case 4:
 				if (cmd.valid.flag.P) {
@@ -989,216 +1043,290 @@ static void motor_sm() {
 			break; // fpga_mode is changed
 		else if ( step_ready() ) {
 			if ( !fb_isEnabled() || (fb_isEnabled() && hv_enabled && fb_flag) ) {
-				bool is_last[2] = {false, false};
-				bool valid[2] = {false, false};
-				fpoint_t xy_mm = {0, 0}, uv_mm = {0, 0};
-				point_t next = {0, 0}, uv_next = {0, 0};
-				double t = 0, ts_xy = 0, ts_uv = 0;
-
-				// calculate step number
-				size_t step_id_prev = step_id;
+//				bool is_last[2] = {false, false};
+//				bool valid[2] = {false, false};
+//				fpoint_t xy_mm = {0, 0}, uv_mm = {0, 0};
+//				point_t next = {0, 0}, uv_next = {0, 0};
+//				double t = 0, ts_xy = 0, ts_uv = 0;
+//
+//				// calculate step number
+//				size_t step_id_prev = step_id;
+//
+//				if (enc_isEncMode()) {
+//					bool error = false;
+//					step_id = enc_recalc_pos(&mtr_pt, &mtr_uv_pt, &line, &arc, step_id, &is_last[0], &error);
+//
+//					if (error) {
+//						PRINT("Enc recalc pos error\n");
+//						state = ST_ERROR;
+//						break;
+//					}
+//					if (is_last[0]) {
+//						state = ST_WAIT;
+//						break;
+//					}
+//				}
+//
+//				step_id++;
+//
+//				if (step_id == step_id_prev) // because of encoders
+//					break;
+//
+//				// calculate speed
+//				if (fb_isEnabled()) {
+//					if (hv_enabled) {
+//						fpga_adcSnapshot();
+//						uint16_t adc = fpga_getADC(0);
+//						t = pid(adc, T, cnc_step());
+//
+//						if (t < 0) { // no gap voltage
+//							T_cur = FLT_MAX;
+//							break;
+//						}
+//					}
+//					else { // impossible state, no steps
+//	//					t = fb_lastT(T);
+//						t = T; // for test
+//					}
+//				}
+//				else if (rb_ena)
+//					t = fb_Trb();
+//				else if (acc_enabled()) { // Correct acceleration
+//					static int state, i;
+//					static float rem;
+//
+//					if (line.valid || arc.flag.valid) {
+//						if (line.valid)
+//							rem = line_remain(&line, step_id != 0 ? step_id - 1 : 0);
+//						else if (arc.flag.valid)
+//							rem = arc_remain(&arc, step_id != 0 ? step_id - 1 : 0);
+//						else
+//							rem = 0;
+//
+//						if ( acc_brake(T_cur, rem) ) {
+//							t = acc_dec(T_cur, rem, cnc_step());
+//							i = state == 2 ? i + 1 : 0;
+//							state = 2;
+//						}
+//						else if (T_cur > T) {
+//							t = acc_acc(T_cur, T, cnc_step());
+//							i = state == 1 ? i + 1 : 0;
+//							state = 1;
+//						}
+//						else {
+//							t = T;
+//							state = 0;
+//						}
+//#ifdef DEBUG
+//						static float v = 0;
+//
+//						switch (state) {
+//						case 1:
+//							v = period_to_ums(t);
+//							PRINT("A%d %d\n", i, (int)round(v)); // print acceleration speed
+//						break;
+//
+//						case 2:
+//							v = period_to_ums(t);
+//							PRINT("D%d %d\n", i, (int)round(v)); // print deceleration speed
+//						break;
+//						default:
+//							break;
+//						}
+//#endif
+//					}
+//					else
+//						t = T;
+//				}
+//				else
+//					t = T;
+//
+//				T_cur = t;
+//
+//				//
+//				if (line.valid) {
+//					xy_mm = line_getPoint(&line, step_id, &is_last[0], &valid[0]);
+//					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+//					ts_xy = step_delta * line.step * t; // clocks per elementary step
+//				}
+//				else if (arc.flag.valid) {
+//					xy_mm = arc_getPoint(&arc, step_id, &is_last[0], &valid[0]);
+//					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+//					ts_xy = step_delta * arc.step_rad * arc.R * t;
+//				}
+//				else
+//					ts_xy = 0;
+//
+//				if (uv_line.valid) {
+//					uv_mm = line_getPoint(&uv_line, step_id, &is_last[1], &valid[1]);
+//					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+//					ts_uv = step_delta * uv_line.step * t;
+//				}
+//				else if (uv_arc.flag.valid) {
+//					uv_mm = arc_getPoint(&uv_arc, step_id, &is_last[1], &valid[1]);
+//					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
+//					ts_uv = step_delta * uv_arc.step_rad * uv_arc.R * t;
+//				}
+//				else
+//					ts_uv = 0;
+//
+//				if (pa_plane() == PLANE_XY && valid[0])
+//					next = fpoint_mm_to_steps(&xy_mm, cnc_scaleXY());
+//				else if (pa_plane() == PLANE_XYUV && valid[0] && valid[1]) {
+//					if (uv_D_ena()) {
+//						fpoint_t err = roller_error(uv_mm.x - xy_mm.x, uv_mm.y - xy_mm.y);
+//						xy_mm.x -= err.x; // error depend only on dU, dV position
+//						xy_mm.y -= err.y;
+//
+//						uv_mm.x -= err.x;
+//						uv_mm.y -= err.y;
+//					}
+//
+//					fpoint_t mtr_mm = uv_XY_to_motors(&xy_mm, &uv_mm);
+//					fpoint_t mtr_uv_mm = uv_UV_to_motors(&xy_mm, &uv_mm);
+//
+//					next = fpoint_mm_to_steps(&mtr_mm, cnc_scaleXY());
+//					uv_next = fpoint_mm_to_steps(&mtr_uv_mm, cnc_scaleUV());
+//
+//	//				uv_next = uv_limit(uv_next);
+//				}
+//				else
+//					valid[0] = valid[1] = false;
+//
+//				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
+//
+//				if (valid[0]) {
+//					bool err_x, err_y;
+//					nx = diff_s32(next.x, mtr_pt.x, &err_x);
+//					ny = diff_s32(next.y, mtr_pt.y, &err_y);
+//
+//					if (err_x || err_y) {
+//						state = ST_ERROR;
+//						break;
+//					}
+//				}
+//
+//				if (valid[1]) {
+//					bool err_u, err_v;
+//					nu = diff_s32(uv_next.x, mtr_uv_pt.x, &err_u);
+//					nv = diff_s32(uv_next.y, mtr_uv_pt.y, &err_v);
+//
+//					if (err_u || err_v) {
+//						state = ST_ERROR;
+//						break;
+//					}
+//				}
+//
+//	//			double ts_xy = ilength(nx, ny) * t;
+//	//			double ts_uv = ilength(nu, nv) * t;
+//
+//				if (!isfinite(ts_xy) || !isfinite(ts_uv) || ts_xy < 0.0 || ts_uv < 0.0) {
+//				    state = ST_ERROR;
+//				    break;
+//				}
+//
+//				double ts = MAX(ts_xy, ts_uv); // clocks per elementary step in plane XY or UV
+//
+//				step_writeXYUV(N_reg, ts, nx, ny, nu, nv);
+//
+//				mtr_pt.x += nx;
+//				mtr_pt.y += ny;
+//				mtr_uv_pt.x += nu;
+//				mtr_uv_pt.y += nv;
+//
+//				if (rb_ena) {
+//					rb_path.x += abs(nx);
+//					rb_path.y += abs(ny);
+//				}
+//
+//				switch (pa_plane()) {
+//				case PLANE_XY:
+//					if (!valid[0] || is_last[0])
+//						state = ST_WAIT;
+//					break;
+//
+//				case PLANE_XYUV:
+//					if (!valid[0] || !valid[1] || (is_last[0] && is_last[1]))
+//						state = ST_WAIT;
+//					break;
+//
+//				default:
+//						state = ST_WAIT;
+//				}
 
 				if (enc_isEncMode()) {
-					bool error = false;
-					step_id = enc_recalc_pos(&mtr_pt, &mtr_uv_pt, &line, &arc, step_id, &is_last[0], &error);
-
-					if (error) {
-						PRINT("Enc recalc pos error\n");
+					bool changed;
+					if (!enc_update_xy(&mtr_pt, &changed)) {
+						axis_status = AXIS_BAD_POSITION;
 						state = ST_ERROR;
 						break;
 					}
-					if (is_last[0]) {
-						state = ST_WAIT;
-						break;
-					}
-				}
 
-				step_id++;
+					if (changed) {
+						axis_status = axis_seek(&plan, &cursor, mtr_pt, mtr_uv_pt);
 
-				if (step_id == step_id_prev) // because of encoders
-					break;
-
-				// calculate speed
-				if (fb_isEnabled()) {
-					if (hv_enabled) {
-						fpga_adcSnapshot();
-						uint16_t adc = fpga_getADC(0);
-						t = pid(adc, T, cnc_step());
-
-						if (t < 0) { // no gap voltage
-							T_cur = FLT_MAX;
+						if (axis_status != AXIS_READY) {
+							state = ST_ERROR;
 							break;
 						}
 					}
-					else { // impossible state, no steps
-	//					t = fb_lastT(T);
-						t = T; // for test
+				}
+
+				block_ticks = 0;
+				axis_status = axis_next(&plan, &cursor, mtr_pt, mtr_uv_pt, &block);
+				if (axis_status != AXIS_MOVE) {
+					state = axis_status == AXIS_DONE ? ST_WAIT : ST_ERROR;
+					break;
+				}
+
+				double t = T;
+				const float dl = (float)block.distance;
+				if (fb_isEnabled()) {
+					fpga_adcSnapshot();
+					t = pid(fpga_getADC(0), T, dl);
+
+					if (t < 0) {
+						// No gap voltage. Leave the candidate uncommitted.
+						T_cur = FLT_MAX;
+						break;
 					}
 				}
 				else if (rb_ena)
 					t = fb_Trb();
-				else if (acc_enabled()) { // Correct acceleration
-					static int state, i;
-					static float rem;
+				else if (acc_enabled()) {
+					const float rem = (float)block.remaining;
 
-					if (line.valid || arc.flag.valid) {
-						if (line.valid)
-							rem = line_remain(&line, step_id != 0 ? step_id - 1 : 0);
-						else if (arc.flag.valid)
-							rem = arc_remain(&arc, step_id != 0 ? step_id - 1 : 0);
-						else
-							rem = 0;
+					if (acc_brake(T_cur, rem))
+						t = acc_dec(T_cur, rem, dl);
+					else if ((double)T_cur > T)
+						t = acc_acc(T_cur, T, dl);
 
-						if ( acc_brake(T_cur, rem) ) {
-							t = acc_dec(T_cur, rem, cnc_step());
-							i = state == 2 ? i + 1 : 0;
-							state = 2;
-						}
-						else if (T_cur > T) {
-							t = acc_acc(T_cur, T, cnc_step());
-							i = state == 1 ? i + 1 : 0;
-							state = 1;
-						}
-						else {
-							t = T;
-							state = 0;
-						}
-#ifdef DEBUG
-						static float v = 0;
-
-						switch (state) {
-						case 1:
-							v = period_to_ums(t);
-							PRINT("A%d %d\n", i, (int)round(v)); // print acceleration speed
-						break;
-
-						case 2:
-							v = period_to_ums(t);
-							PRINT("D%d %d\n", i, (int)round(v)); // print deceleration speed
-						break;
-						default:
-							break;
-						}
-#endif
-					}
-					else
-						t = T;
+					// Limit nominal feed even with float rounding during braking.
+					if (t < T) t = T;
 				}
-				else
-					t = T;
+
+				block_ticks = axis_blockTicks(&block, t);
+				const AXIS_T lead = block.line_step_mm > 0 ? block.lead : MOTORS;
+
+				if (!step_writeBlock(N_reg, block_ticks, block.delta, block.delta_uv, lead)) {
+					axis_status = AXIS_PERIOD_ERROR;
+					PRINT("Interpolation period out of range\n");
+					state = ST_ERROR;
+					break;
+				}
 
 				T_cur = t;
-
-				//
-				if (line.valid) {
-					xy_mm = line_getPoint(&line, step_id, &is_last[0], &valid[0]);
-					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
-					ts_xy = step_delta * line.step * t; // clocks per elementary step
-				}
-				else if (arc.flag.valid) {
-					xy_mm = arc_getPoint(&arc, step_id, &is_last[0], &valid[0]);
-					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
-					ts_xy = step_delta * arc.step_rad * arc.R * t;
-				}
-				else
-					ts_xy = 0;
-
-				if (uv_line.valid) {
-					uv_mm = line_getPoint(&uv_line, step_id, &is_last[1], &valid[1]);
-					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
-					ts_uv = step_delta * uv_line.step * t;
-				}
-				else if (uv_arc.flag.valid) {
-					uv_mm = arc_getPoint(&uv_arc, step_id, &is_last[1], &valid[1]);
-					const size_t step_delta = step_id >= step_id_prev ? step_id - step_id_prev : step_id_prev - step_id;
-					ts_uv = step_delta * uv_arc.step_rad * uv_arc.R * t;
-				}
-				else
-					ts_uv = 0;
-
-				if (pa_plane() == PLANE_XY && valid[0])
-					next = fpoint_mm_to_steps(&xy_mm, cnc_scaleXY());
-				else if (pa_plane() == PLANE_XYUV && valid[0] && valid[1]) {
-					if (uv_D_ena()) {
-						fpoint_t err = roller_error(uv_mm.x - xy_mm.x, uv_mm.y - xy_mm.y);
-						xy_mm.x -= err.x; // error depend only on dU, dV position
-						xy_mm.y -= err.y;
-
-						uv_mm.x -= err.x;
-						uv_mm.y -= err.y;
-					}
-
-					fpoint_t mtr_mm = uv_XY_to_motors(&xy_mm, &uv_mm);
-					fpoint_t mtr_uv_mm = uv_UV_to_motors(&xy_mm, &uv_mm);
-
-					next = fpoint_mm_to_steps(&mtr_mm, cnc_scaleXY());
-					uv_next = fpoint_mm_to_steps(&mtr_uv_mm, cnc_scaleUV());
-
-	//				uv_next = uv_limit(uv_next);
-				}
-				else
-					valid[0] = valid[1] = false;
-
-				int32_t nx = 0, ny = 0, nu = 0, nv = 0;
-
-				if (valid[0]) {
-					bool err_x, err_y;
-					nx = diff_s32(next.x, mtr_pt.x, &err_x);
-					ny = diff_s32(next.y, mtr_pt.y, &err_y);
-
-					if (err_x || err_y) {
-						state = ST_ERROR;
-						break;
-					}
-				}
-
-				if (valid[1]) {
-					bool err_u, err_v;
-					nu = diff_s32(uv_next.x, mtr_uv_pt.x, &err_u);
-					nv = diff_s32(uv_next.y, mtr_uv_pt.y, &err_v);
-
-					if (err_u || err_v) {
-						state = ST_ERROR;
-						break;
-					}
-				}
-
-	//			double ts_xy = ilength(nx, ny) * t;
-	//			double ts_uv = ilength(nu, nv) * t;
-
-				if (!isfinite(ts_xy) || !isfinite(ts_uv) || ts_xy < 0.0 || ts_uv < 0.0) {
-				    state = ST_ERROR;
-				    break;
-				}
-
-				double ts = MAX(ts_xy, ts_uv); // clocks per elementary step in plane XY or UV
-
-				step_writeXYUV(N_reg, ts, nx, ny, nu, nv);
-
-				mtr_pt.x += nx;
-				mtr_pt.y += ny;
-				mtr_uv_pt.x += nu;
-				mtr_uv_pt.y += nv;
+				cursor = block.end;
+				mtr_pt = block.target;
+				mtr_uv_pt = block.tilt;
 
 				if (rb_ena) {
-					rb_path.x += abs(nx);
-					rb_path.y += abs(ny);
+					rb_path.x += abs(block.delta.x);
+					rb_path.y += abs(block.delta.y);
 				}
 
-				switch (pa_plane()) {
-				case PLANE_XY:
-					if (!valid[0] || is_last[0])
-						state = ST_WAIT;
-					break;
-
-				case PLANE_XYUV:
-					if (!valid[0] || !valid[1] || (is_last[0] && is_last[1]))
-						state = ST_WAIT;
-					break;
-
-				default:
-						state = ST_WAIT;
-				}
+				if (cursor.k >= 1)
+					state = ST_WAIT;
 #ifdef DEBUG
 				cnc_printState();
 #endif
