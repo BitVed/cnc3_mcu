@@ -34,11 +34,18 @@ static double positive(double angle) {
 	return angle;
 }
 
+/* Returns the angular distance from start to end in the specified
+ * direction (CW or CCW), normalized to [0, 2*pi) radians.
+ */
 static double sweep(double start, double end, bool ccw) {
 	return positive(ccw ? end - start : start - end);
 }
 
-/* Retain the controller's original polar convention for chord construction. */
+/* Converts a Cartesian point to polar coordinates relative to origin.
+ * Returns the radius and stores the angle in radians in [0, 2*pi).
+ * If the radius is zero or invalid, both values are set to zero.
+ * Retain the controller's original polar convention for chord construction.
+ */
 static double polar(fpoint_t origin, fpoint_t point, double* const angle) {
 	const double x = point.x - origin.x;
 	const double y = point.y - origin.y;
@@ -55,6 +62,11 @@ static double polar(fpoint_t origin, fpoint_t point, double* const angle) {
 	return radius;
 }
 
+/* Fits a circle through both arc endpoints using the mean radius
+ * calculated from the specified center.
+ * Adjusts the center and computes the start, end and sweep angles.
+ * Returns false if the circle cannot be constructed.
+ */
 /* Fit both endpoints using the mean input radius, as in the I/J parser. */
 static bool fit_circle(arc2_t* const a, fpoint_t center) {
 	double start, end, chord_angle;
@@ -120,7 +132,7 @@ arc_result_t arc_initCenter(arc2_t* const a, const garc2_t* const input, const s
 }
 
 void arc_reverse(arc2_t* const a) {
-	fpoint_t point = a->A;
+	const fpoint_t point = a->A;
 	a->A = a->B;
 	a->B = point;
 	const double angle = a->alpha;
@@ -133,6 +145,10 @@ double arc_length(const arc2_t* const a) {
 	return a->R * a->delta;
 }
 
+/* Returns the point at the relative distance k along the arc.
+ * k = 0 returns the start point, k = 1 returns the end point.
+ * Values outside [0, 1] are clamped to the nearest endpoint.
+ */
 fpoint_t arc_pointAt(const arc2_t* const a, double k) {
 	if (k <= 0) return a->A;
 	if (k >= 1) return a->B;
@@ -140,6 +156,11 @@ fpoint_t arc_pointAt(const arc2_t* const a, double k) {
 	return (fpoint_t){a->C.x + a->R * cos(phi), a->C.y + a->R * sin(phi)};
 }
 
+/* Projects a point radially onto the arc.
+ * Returns the relative position k along the arc, clamped to [0, 1].
+ * For a full circle, previous_k distinguishes the start from the end.
+ * Returns NAN if the point coincides with the circle center.
+ */
 double arc_project(const arc2_t* const a, fpoint_t point, const scale_t* const scale, double previous_k) {
 	if (point.x == a->C.x && point.y == a->C.y)
 		return NAN;
@@ -155,6 +176,11 @@ double arc_project(const arc2_t* const a, fpoint_t point, const scale_t* const s
 	return d / a->delta;
 }
 
+/* Adds an arc span ending at the relative position k.
+ * Determines the leading axis and the sign of the square root
+ * used to calculate the other axis coordinate.
+ * Returns false if the span limit is exceeded or the endpoint is invalid.
+ */
 static bool add_span(const arc2_t* const a, arc_span_t* const spans, unsigned index, double k) {
 	if (index >= ARC_MAX_SPANS)
 		return false;
@@ -170,6 +196,10 @@ static bool add_span(const arc2_t* const a, arc_span_t* const spans, unsigned in
 	return isfinite(s->end.x) && isfinite(s->end.y);
 }
 
+/* Splits the arc at octant boundaries (every 45 degrees).
+ * Each span has a fixed leading axis and square root sign.
+ * Returns the number of spans, or zero on error.
+ */
 unsigned arc_buildSpans(const arc2_t* const a, arc_span_t spans[ARC_MAX_SPANS]) {
 	if (!(a->delta > 0 && a->delta <= full_turn))
 		return 0;
