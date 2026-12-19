@@ -101,6 +101,7 @@ arc_result_t arc_initCenter(arc2_t* const a, const garc2_t* const input, const s
 		a->C = input->C;
 		a->R = polar(a->C, a->A, &a->alpha);
 		a->beta = a->alpha;
+		a->is_circle = true;
 		a->delta = full_turn;
 	}
 	else {
@@ -148,7 +149,7 @@ double arc_project(const arc2_t* const a, fpoint_t point, const scale_t* const s
 	if (d > a->delta)
 		d = d - a->delta < full_turn - d ? a->delta : 0;
 
-	if (a->delta == full_turn) {
+	if (a->is_circle) {
 		const double tol = 0.51 * hypot(1 / scale->x, 1 / scale->y);
 
 		if (hypot(point.x - a->A.x, point.y - a->A.y) <= tol)

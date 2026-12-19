@@ -23,6 +23,7 @@ typedef struct {
 	double R;
 	double alpha, beta, delta;
 	bool ccw;
+	bool is_circle;
 } arc2_t;
 
 /* A full circle starting between two boundaries uses nine spans. */
