@@ -87,12 +87,6 @@ axis_result_t axis_init(axis_plan_t* const p, axis_cursor_t* const c, const axis
 	p->advance_steps.y = (int32_t)fmax(1.0, round(step * xy->y));
 	p->length = fmax(p->lower.length, p->upper.length);
 
-	if (p->lower.kind == PATH_ARC) {
-		p->span_count = arc_buildSpans(&p->lower.arc, p->spans);
-		if (!p->span_count)
-			return AXIS_BAD_LOWER;
-	}
-
 	return AXIS_READY;
 }
 
@@ -133,9 +127,6 @@ axis_result_t axis_seek(const axis_plan_t* const p, axis_cursor_t* const c, poin
 	if (!finite_point(projected.xy))
 		return AXIS_BAD_POSITION;
 
-	while (projected.span < p->span_count && k >= p->spans[projected.span].k_end)
-		projected.span++;
-
 	if (p->upper.kind == PATH_NONE && p->lower.kind == PATH_LINE)
 		projected.corrected =	round(projected.xy.x * p->config.xy.x) != pos.x ||
 								round(projected.xy.y * p->config.xy.y) != pos.y;
@@ -152,10 +143,10 @@ static bool advance(const axis_plan_t* const p, axis_block_t* const block) {
 	double limit;
 
 	if (path->kind == PATH_ARC) {
-		if (c->span >= p->span_count)
+		if (c->k >= c->span.k_end && !arc_nextSpan(&path->arc, c->xy, c->k, &c->span))
 			return false;
 
-		span = &p->spans[c->span];
+		span = &c->span;
 		end = span->end;
 		limit = span->k_end;
 		block->lead = span->lead;
@@ -199,7 +190,6 @@ static bool advance(const axis_plan_t* const p, axis_block_t* const block) {
 
 	c->k = limit;
 	c->xy = end;
-	if (span) c->span++;
 	return true;
 }
 

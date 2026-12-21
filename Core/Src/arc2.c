@@ -4,8 +4,6 @@
 
 #include "aux_func.h"
 
-static const double full_turn = 6.28318530717958647693;
-
 void garc_clear(garc2_t* const arc) {
 	*arc = (garc2_t){0};
 }
@@ -27,9 +25,9 @@ void garc_print(const garc2_t* const arc) {
 /* Angles and their differences here are within one turn of [0, 2*pi]. */
 static double positive(double angle) {
 	if (angle < 0)
-		angle += full_turn;
-	else if (angle >= full_turn)
-		angle -= full_turn;
+		angle += 2 * M_PI;
+	else if (angle >= 2 * M_PI)
+		angle -= 2 * M_PI;
 
 	return angle;
 }
@@ -58,7 +56,7 @@ static double polar(fpoint_t origin, fpoint_t point, double* const angle) {
 
 	const double phi = asin(fmax(-1.0, fmin(1.0, y / radius)));
 
-	*angle = positive(x < 0 ? full_turn / 2 - phi : phi);
+	*angle = positive(x < 0 ? M_PI - phi : phi);
 	return radius;
 }
 
@@ -78,7 +76,7 @@ static bool fit_circle(arc2_t* const a, fpoint_t center) {
 	if (!(r1 > 0 && r2 > 0 && half > 0))
 		return false;
 
-	const bool major = sweep(start, end, a->ccw) > full_turn / 2;
+	const bool major = sweep(start, end, a->ccw) > M_PI;
 
 	a->R = fmax(half, (r1 + r2) / 2);
 	double offset = sqrt(a->R * a->R - half * half);
@@ -114,7 +112,7 @@ arc_result_t arc_initCenter(arc2_t* const a, const garc2_t* const input, const s
 		a->R = polar(a->C, a->A, &a->alpha);
 		a->beta = a->alpha;
 		a->is_circle = true;
-		a->delta = full_turn;
+		a->delta = 2 * M_PI;
 	}
 	else {
 		/* Center coinciding with just one endpoint is ambiguous. */
@@ -168,55 +166,39 @@ double arc_project(const arc2_t* const a, fpoint_t point, const scale_t* const s
 	double d = sweep(a->alpha, positive(atan2(point.y - a->C.y, point.x - a->C.x)), a->ccw);
 
 	if (d > a->delta)
-		d = d - a->delta < full_turn - d ? a->delta : 0;
+		d = d - a->delta < 2 * M_PI - d ? a->delta : 0;
 
 	if (a->is_circle && fpoint_cmp(&point, &a->A, scale))
-	    d = previous_k > 0.5 ? full_turn : 0;
+	    d = previous_k > 0.5 ? 2 * M_PI : 0;
 
 	return d / a->delta;
 }
 
-/* Adds an arc span ending at the relative position k.
- * Determines the leading axis and the sign of the square root
- * used to calculate the other axis coordinate.
- * Returns false if the span limit is exceeded or the endpoint is invalid.
+/* Build the current span up to the next 45-degree
+ * boundary or arc end.
  */
-static bool add_span(const arc2_t* const a, arc_span_t* const spans, unsigned index, double k) {
-	if (index >= ARC_MAX_SPANS)
-		return false;
-
-	const fpoint_t start = index ? spans[index - 1].end : a->A;
-	arc_span_t* const s = &spans[index];
-	s->k_end = k;
-	s->end = arc_pointAt(a, k);
-	s->lead = fabs(s->end.x - start.x) >= fabs(s->end.y - start.y) ? AXIS_X : AXIS_Y;
-	const double side = s->lead == AXIS_X ?	(start.y - a->C.y) + (s->end.y - a->C.y) :
-											(start.x - a->C.x) + (s->end.x - a->C.x);
-	s->root_sign = side < 0 ? -1 : 1;
-	return isfinite(s->end.x) && isfinite(s->end.y);
-}
-
-/* Splits the arc at octant boundaries (every 45 degrees).
- * Each span has a fixed leading axis and square root sign.
- * Returns the number of spans, or zero on error.
- */
-unsigned arc_buildSpans(const arc2_t* const a, arc_span_t spans[ARC_MAX_SPANS]) {
-	if (!(a->delta > 0 && a->delta <= full_turn))
-		return 0;
-
-	const double octant = full_turn / 8;
+bool arc_nextSpan(const arc2_t* const a, fpoint_t start, double k, arc_span_t* const s) {
+	const double octant = M_PI / 4;
 	const double phase = fmod(a->alpha, octant);
 	double d = a->ccw ? octant - phase : phase;
 
-	if (d < 1e-14) d += octant;
+	if (d < 1e-14)
+		d += octant;
 
-	unsigned count = 0;
-	for (; d < a->delta - 1e-14; d += octant) {
-		if (!add_span(a, spans, count, d / a->delta)) return 0;
-		count++;
-	}
+	while (d < a->delta - 1e-14 && d / a->delta <= k)
+		d += octant;
 
-	return add_span(a, spans, count, 1) ? count + 1 : 0;
+	s->k_end = d < a->delta - 1e-14 ? d / a->delta : 1.0;
+	s->end = arc_pointAt(a, s->k_end);
+
+	s->lead = fabs(s->end.x - start.x) >= fabs(s->end.y - start.y) ? AXIS_X : AXIS_Y;
+
+	const double side = s->lead == AXIS_X ?	(start.y - a->C.y) + (s->end.y - a->C.y) :
+											(start.x - a->C.x) + (s->end.x - a->C.x);
+
+	s->root_sign = side < 0 ? -1 : 1;
+
+	return isfinite(s->end.x) && isfinite(s->end.y);
 }
 
 /* Local angle stays within 45 degrees, even at the 0/360 boundary. */

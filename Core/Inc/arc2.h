@@ -14,20 +14,18 @@ typedef struct {
 	double R;
 } garc2_t;
 
-void garc_clear(garc2_t *arc);
-void garc_print(const garc2_t *arc);
+void garc_clear(garc2_t* const arc);
+void garc_print(const garc2_t* const arc);
 
 /* Directed geometry in mm and radians. delta is the positive sweep. */
 typedef struct {
 	fpoint_t A, B, C;
 	double R;
 	double alpha, beta, delta;
-	bool ccw;
-	bool is_circle;
+	bool ccw, is_circle;
 } arc2_t;
 
 /* A full circle starting between two boundaries uses nine spans. */
-enum { ARC_MAX_SPANS = 9 };
 typedef struct {
 	fpoint_t end;
 	double k_end;
@@ -42,7 +40,7 @@ void arc_reverse(arc2_t *arc);
 double arc_length(const arc2_t *arc);
 fpoint_t arc_pointAt(const arc2_t *arc, double k);
 double arc_project(const arc2_t *arc, fpoint_t point, const scale_t *scale, double previous_k);
-unsigned arc_buildSpans(const arc2_t *arc, arc_span_t spans[ARC_MAX_SPANS]);
+bool arc_nextSpan(const arc2_t *a, fpoint_t start, double k, arc_span_t* const s);
 double arc_pointOnAxis(	const arc2_t *arc, const arc_span_t *span, double lead_mm,
 						fpoint_t previous, double previous_k, fpoint_t *point);
 
