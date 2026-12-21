@@ -25,12 +25,12 @@ typedef struct {
 	bool ccw, is_circle;
 } arc2_t;
 
-/* A full circle starting between two boundaries uses nine spans. */
+/* Current arc span with a fixed leading axis and square root sign. */
 typedef struct {
-	fpoint_t end;
-	double k_end;
-	AXIS_T lead;
-	int root_sign;
+	fpoint_t end;		/* Span endpoint coordinates in mm */
+	double k_end;		/* Relative position of the span endpoint along the entire arc [0, 1] */
+	AXIS_T lead;		/* Leading interpolation axis (X or Y) */
+	int8_t root_sign;	/* Square root sign (+1 or -1) used to calculate the other axis coordinate */
 } arc_span_t;
 
 typedef enum { ARC_INVALID, ARC_POINT, ARC_READY } arc_result_t;
